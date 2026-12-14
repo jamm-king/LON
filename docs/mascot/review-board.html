@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luv Or Not · 마스코트 콘셉트 보드</title>
+<style>
+body { margin: 0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; background: #fff; color: #181818; }
+main { padding: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr)); gap: 16px; align-items: start; }
+figure { margin: 0; }
+img { width: 100%; height: auto; display: block; border: 1px solid #e5e5e5; border-radius: 8px; background: #fafafa; }
+figcaption::first-line { font-size: 17px; font-weight: 700; color: #382332; line-height: 2; }
+figcaption { white-space: pre-line; margin-top: 10px; font-size: 14px; line-height: 1.65; color: #333; }
+.prompt-card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 14px; background: #fafafa; }
+.prompt-card figcaption { margin-top: 0; font-weight: 700; }
+.prompt-card figcaption span { display: inline-block; margin-left: 6px; color: #7a4b16; font-weight: 600; }
+.prompt-card p { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: #555; }
+.empty-state { border: 1px solid #e5e5e5; border-radius: 8px; padding: 18px; color: #555; background: #fafafa; }
+
+.tile-controls { display: flex; gap: 6px; margin-top: 7px; opacity: .86; }
+.tile-controls button, .tile-controls a { border: 1px solid #dfdfdf; border-radius: 7px; background: #fff; color: #333; cursor: pointer; font: inherit; font-size: 13px; font-weight: 650; line-height: 1; padding: 8px 12px; text-decoration: none; }
+.tile-controls button:hover, .tile-controls a:hover { background: #f6f6f6; }
+figure.selected img { outline: 3px solid #EB4770; outline-offset: 2px; }
+figure.hidden { display: none; }
+.image-viewer { border: 0; border-radius: 10px; padding: 0; max-width: min(94vw, 1400px); background: transparent; }
+.image-viewer::backdrop { background: rgba(0, 0, 0, .72); }
+.image-viewer-inner { display: grid; gap: 8px; padding: 10px; background: #fff; border-radius: 10px; }
+.image-viewer img { max-width: 90vw; max-height: 80vh; object-fit: contain; width: auto; border: 0; border-radius: 8px; }
+.viewer-close { justify-self: end; border: 1px solid #ddd; background: #fff; border-radius: 999px; cursor: pointer; padding: 6px 10px; }
+
+</style>
+</head>
+<body><main><div class="grid"><figure data-card-id="heart"><a class="image-link" href="concepts/01-heart.png"><img src="concepts/01-heart.png" alt="하트 말풍선 · 상담 시작
+“무슨 일 있었어? 천천히 얘기해 줘.”
+볼을 감싸고 귀 기울이는 분홍 하트. 말풍선 꼬리가 있어 작은 채팅 아이콘으로도 잘 보여요."></a><div class="tile-controls"><button class="select-card" type="button" aria-pressed="false">선택</button><a class="download-card" href="concepts/01-heart.png" target="_blank" rel="noopener">원본 열기</a></div><figcaption>01. 하트 말풍선 · 상담 시작
+“무슨 일 있었어? 천천히 얘기해 줘.”
+볼을 감싸고 귀 기울이는 분홍 하트. 말풍선 꼬리가 있어 작은 채팅 아이콘으로도 잘 보여요.</figcaption></figure><figure data-card-id="chick"><a class="image-link" href="concepts/02-chick.png"><img src="concepts/02-chick.png" alt="탐정 병아리 · 판독 중
+“잠깐, 이 대화에 힌트가 있어!”
+하트 깃털을 달고 돋보기를 든 병아리. 판독 중에 눈동자가 문장을 따라 움직이게 할 수 있어요."></a><div class="tile-controls"><button class="select-card" type="button" aria-pressed="false">선택</button><a class="download-card" href="concepts/02-chick.png" target="_blank" rel="noopener">원본 열기</a></div><figcaption>02. 탐정 병아리 · 판독 중
+“잠깐, 이 대화에 힌트가 있어!”
+하트 깃털을 달고 돋보기를 든 병아리. 판독 중에 눈동자가 문장을 따라 움직이게 할 수 있어요.</figcaption></figure><figure data-card-id="ghost"><a class="image-link" href="concepts/03-ghost.png"><img src="concepts/03-ghost.png" alt="감정 유령 · 감정 표현
+“오늘 네 마음은 무슨 색이야?”
+품에 안은 하트가 은은하게 빛나요. 사용자가 선택한 기분에 맞춰 몸 색을 바꿀 수 있어요."></a><div class="tile-controls"><button class="select-card" type="button" aria-pressed="false">선택</button><a class="download-card" href="concepts/03-ghost.png" target="_blank" rel="noopener">원본 열기</a></div><figcaption>03. 감정 유령 · 감정 표현
+“오늘 네 마음은 무슨 색이야?”
+품에 안은 하트가 은은하게 빛나요. 사용자가 선택한 기분에 맞춰 몸 색을 바꿀 수 있어요.</figcaption></figure><figure data-card-id="duo"><a class="image-link" href="concepts/04-duo.png"><img src="concepts/04-duo.png" alt="Luv &amp; Not · 판독 결과
+“설레겠다!”  “앞뒤 대화도 볼까?”
+러브는 먼저 공감하고 낫은 대화의 맥락을 짚어요. 같은 대화를 두 친구의 시선으로 살펴볼 수 있어요."></a><div class="tile-controls"><button class="select-card" type="button" aria-pressed="false">선택</button><a class="download-card" href="concepts/04-duo.png" target="_blank" rel="noopener">원본 열기</a></div><figcaption>04. Luv &amp; Not · 판독 결과
+“설레겠다!”  “앞뒤 대화도 볼까?”
+러브는 먼저 공감하고 낫은 대화의 맥락을 짚어요. 같은 대화를 두 친구의 시선으로 살펴볼 수 있어요.</figcaption></figure></div></main>
+<dialog class="image-viewer" id="imageViewer">
+  <div class="image-viewer-inner">
+    <button class="viewer-close" type="button">닫기</button>
+    <img id="viewerImage" alt="">
+  </div>
+</dialog>
+<script>
+(function () {
+  var key = "creative-production-review:" + location.pathname;
+  var stored = {};
+  try { stored = JSON.parse(localStorage.getItem(key) || "{}"); } catch (error) { stored = {}; }
+  var selected = new Set(stored.selected || []);
+  function persist() {
+    try { localStorage.setItem(key, JSON.stringify({ selected: Array.from(selected) })); } catch (error) { /* Selection still works in this tab. */ }
+  }
+  document.querySelectorAll("figure[data-card-id]").forEach(function (card) {
+    var id = card.getAttribute("data-card-id");
+    if (selected.has(id)) card.classList.add("selected");
+    var select = card.querySelector(".select-card");
+    if (select) {
+      select.setAttribute("aria-pressed", selected.has(id) ? "true" : "false");
+      select.textContent = selected.has(id) ? "선택됨" : "선택";
+      select.addEventListener("click", function () {
+        if (selected.has(id)) selected.delete(id);
+        else selected.add(id);
+        card.classList.toggle("selected", selected.has(id));
+        select.setAttribute("aria-pressed", selected.has(id) ? "true" : "false");
+        select.textContent = selected.has(id) ? "선택됨" : "선택";
+        persist();
+      });
+    }
+  });
+  var viewer = document.getElementById("imageViewer");
+  var viewerImage = document.getElementById("viewerImage");
+  if (viewer && viewerImage) {
+    document.querySelectorAll(".image-link").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        viewerImage.alt = link.querySelector("img").alt;
+        viewerImage.src = link.querySelector("img").src;
+        if (typeof viewer.showModal === "function") viewer.showModal();
+        else window.open(viewerImage.src, "_blank");
+      });
+    });
+    viewer.querySelector(".viewer-close").addEventListener("click", function () { viewer.close(); });
+    viewer.addEventListener("click", function (event) { if (event.target === viewer) viewer.close(); });
+  }
+}());
+</script>
+</body>
+</html>

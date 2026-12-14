@@ -1,0 +1,71 @@
+[
+  {
+    "id": "group",
+    "file": "assets/lon-together.png",
+    "title": "Luv Or Not · 우리 넷",
+    "references": [
+      "../concepts/04-duo.png",
+      "../concepts/02-chick.png",
+      "../concepts/03-ghost.png"
+    ],
+    "transparent": false,
+    "prompt": "Use case: style-transfer / identity-preserve. Art direct ONE spectacular premium Korean character-brand group portrait. Wide landscape 2.15:1 aspect ratio. No writing. The four friends from the three references are finally together, hand-sculpted round little designer toys photographed in ONE continuous real studio shot, like the launch of a top Korean lifestyle mascot brand for young adults. Image 1 is MASTER: preserve its exact two characters, proportions, faces, colors, poses, micro-grain matte clay material, light and mood. Image 2 defines the detective chick to be translated into this same dimensional clay. Image 3 defines the translucent jelly ghost to be translated into a softly frosted, partly translucent lavender resin toy, same hand-finished family. \nShow EXACTLY FOUR distinct friends, ALL full-body, in this left-to-right order: (1) the golden yellow round chick, heart-shaped coral head sprout, orange beak and feet, pink neckerchief, wing holding a burgundy magnifier that enlarges ONE eye as in image 2; friendly focused brows. (2) Luv, the smiling strawberry-pink heart with closed happy eyes and wide laughing mouth from image 1, leaning toward (3) Not, the pale lilac rounded-square speech-bubble with a single upper-right pointed tuft, arched brows, narrow vertical eyes, one paw on chin, exactly as in image 1. Pink heart and lilac bubble touch shoulders. Keep the single small floating coral heart above just those two as on image 1. (4) a shy plump pale violet jelly ghost with a curled wisp at the top, drifting scalloped bottom and no legs, rosy cheeks, cradling one luminous peach-pink heart in two tiny arms, floating slightly higher and tilting in affectionately toward the group. The chick and ghost are almost the same overall size as the middle pair, each friend equally lovable. Chocolate inset eyes and mouths, quiet tones, tangible handmade fingerprints, rounded matching toy proportions. Make them feel close: a gently curved group posing for a snapshot, very slight natural overlap at shoulders only, all silhouettes and faces unmistakable, no extra limbs. Center-weighted, subjects span 88–91% of width, a little clean air above and below, keep at least 4% margin at each side. Low camera at face level, 85mm, very soft warm key light upper left, broad peachy fill, delicate rim, realistic contact shadows across a shared seamless very light pastel pink-peach backdrop and floor without horizon. Balanced, luminous, crisp all in focus. No other characters, no furniture, no signs or letters, no logos, no confetti, no bases, no border, no collage, no captions.",
+    "role": "대표 단체컷"
+  },
+  {
+    "id": "ppiyagi",
+    "title": "삐약이",
+    "file": "assets/ppiyagi.png",
+    "role": "대화 분석",
+    "references": [
+      "assets/lon-together.png"
+    ],
+    "transparent": true,
+    "prompt": "Use case: identity-preserve / background-extraction. From the attached master group portrait, isolate the leftmost golden detective chick as an impeccable single full-body 3D character asset for the Korean LON app. It must look like literally the same exact miniature from the same photoshoot, shown at slightly closer range. Keep the source camera angle and front-facing pose. The tiny golden round chick. Preserve one coral-red heart-shaped sprout atop its head, pink-coral triangular neckerchief tied to viewer right, burgundy magnifying glass to viewer LEFT, one large chocolate eye behind the lens, one tiny chocolate eye outside, tilted curious eyebrows, orange beak and tiny orange feet. Friendly intent and inquisitive, lively little forward lean. Remove the three floating attention marks next to its head. No visible writing on the magnifier. The glass is clear with a soft realistic reflection. Reconstruct only previously occluded surfaces; retain the same proportions, expression, colors, soft light from upper left, rounded micro-textured handmade finish, same face, same short limbs. Square 1:1 canvas, entire character optically centered, longest dimension about 82% canvas, roughly equal safety margins on all sides. Exactly one character only, all its features fully visible. True transparent alpha background right up to its silhouette, no cast shadow, no floor, no backing, no outline, no border, no new accessories or props, no words, no text, no additional characters or parts of them. Standalone premium mascot figurine cutout."
+  },
+  {
+    "id": "luv",
+    "title": "러브",
+    "file": "assets/luv.png",
+    "role": "설렘과 응원",
+    "references": [
+      "assets/lon-together.png"
+    ],
+    "transparent": true,
+    "prompt": "Use case: identity-preserve / background-extraction. From the attached master group portrait, isolate the pink heart, second from left as an impeccable single full-body 3D character asset for the Korean LON app. It must look like literally the same exact miniature from the same photoshoot, shown at slightly closer range. Keep the source camera angle and front-facing pose. Strawberry-pink heart with two generous plump curved lobes, closed happy crescent-shaped eyes, broad delighted open smile with pink little tongue, oval rosy blush patches, tiny feet and short round paws. Turn the paw that was resting on the lavender friend into a short cheerful waving paw. Keep the other paw against the heart's own body. Show Luv all alone, no floating heart above, no trace of any companion. Reconstruct only previously occluded surfaces; retain the same proportions, expression, colors, soft light from upper left, rounded micro-textured handmade finish, same face, same short limbs. Square 1:1 canvas, entire character optically centered, longest dimension about 82% canvas, roughly equal safety margins on all sides. Exactly one character only, all its features fully visible. True transparent alpha background right up to its silhouette, no cast shadow, no floor, no backing, no outline, no border, no new accessories or props, no words, no text, no additional characters or parts of them. Standalone premium mascot figurine cutout."
+  },
+  {
+    "id": "not",
+    "title": "낫",
+    "file": "assets/not.png",
+    "role": "맥락과 판단",
+    "references": [
+      "assets/lon-together.png"
+    ],
+    "transparent": true,
+    "prompt": "Use case: identity-preserve / background-extraction. From the attached master group portrait, isolate the pastel lilac speech bubble, third from left as an impeccable single full-body 3D character asset for the Korean LON app. It must look like literally the same exact miniature from the same photoshoot, shown at slightly closer range. Keep the source camera angle and front-facing pose. The softly rounded lilac square with a single top-right corner pointing up to the right like a speech tail. Preserve dark vertical oval eyes, two slightly asymmetrical raised brows, tiny curved contemplative mouth, one little paw on its chin and the other at the side. Keep its stubby feet and matte lilac cheeks. A thoughtful, kind, observant expression. The single pointed corner is very distinctive and must stay. No other objects, floating hearts or hint of another character. Reconstruct only previously occluded surfaces; retain the same proportions, expression, colors, soft light from upper left, rounded micro-textured handmade finish, same face, same short limbs. Square 1:1 canvas, entire character optically centered, longest dimension about 82% canvas, roughly equal safety margins on all sides. Exactly one character only, all its features fully visible. True transparent alpha background right up to its silhouette, no cast shadow, no floor, no backing, no outline, no border, no new accessories or props, no words, no text, no additional characters or parts of them. Standalone premium mascot figurine cutout."
+  },
+  {
+    "id": "mongle",
+    "title": "몽글이",
+    "file": "assets/mongle.png",
+    "role": "감정과 공감",
+    "references": [
+      "assets/lon-together.png"
+    ],
+    "transparent": true,
+    "prompt": "Use case: identity-preserve / background-extraction. From the attached master group portrait, isolate the floating ghost on the far right as an impeccable single full-body 3D character asset for the Korean LON app. It must look like literally the same exact miniature from the same photoshoot, shown at slightly closer range. Keep the source camera angle and front-facing pose. The chubby lavender jelly ghost: a beautifully curved wisp on top, scalloped floating base sweeping to the right, no legs. Preserve its frosted translucent purple jelly material, three bright rosy dashes on each cheek, tiny smile, two deep violet eyes, and the single luminous peach-pink heart cradled between its two flippers. Glowing core stays clearly visible. Soft pearlescent rim against the translucent material, with a little tactile hand-finished texture. Its body should read clearly over white and colored surfaces. No extraneous glows outside the shape. Reconstruct only previously occluded surfaces; retain the same proportions, expression, colors, soft light from upper left, rounded micro-textured handmade finish, same face, same short limbs. Square 1:1 canvas, entire character optically centered, longest dimension about 82% canvas, roughly equal safety margins on all sides. Exactly one character only, all its features fully visible. True transparent alpha background right up to its silhouette, no cast shadow, no floor, no backing, no outline, no border, no new accessories or props, no words, no text, no additional characters or parts of them. Standalone premium mascot figurine cutout."
+  },
+  {
+    "id": "duo",
+    "title": "러브 & 낫",
+    "file": "assets/luv-and-not.png",
+    "role": "두 관점의 대화",
+    "references": [
+      "assets/lon-together.png",
+      "../concepts/04-duo.png"
+    ],
+    "transparent": true,
+    "prompt": "Use case: identity-preserve / background-extraction. Create the single isolated DUO of the pink heart Luv and the pale lilac speech bubble Not. Image 1 is the 3D LON master group photo; use ONLY the center two friends, exactly as they are. Image 2 is an auxiliary reference of the original pair to clarify hidden outer edges. Preserve their almost touching feet, individual full silhouettes leaning together, compact shoulder-to-shoulder stance, one pink paw gently resting on the lilac buddy, their happy and thoughtful chocolate faces, inset arched brows, rosy blush, and a single small coral heart between them in the air. The pink friend's smile is open, its eyes are closed in two upside-down U curves. The violet friend's eyes are vertical ovals, a paw to its chin and one pointed top right corner. Retain hand-sculpted matte clay microtexture, identical rounded proportions, soft top left studio light and colors. Remove all other figures, especially any traces of the chick or ghost, or extra limbs or marks. True clean transparent alpha outside the silhouettes, no cast or ground shadows, no ground plane, no backing, no background, no outline, no letters or type. Square 1:1 app illustration, centered both complete figures covering 88% of frame width, generous clear margins, never cropped. No other elements."
+  }
+]

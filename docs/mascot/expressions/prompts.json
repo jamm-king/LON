@@ -1,0 +1,258 @@
+{
+  "generation": "ImageGen",
+  "start": "Use case: identity-preserve. Edit ONLY the expression and the gesture of the exact supplied original LON mascot in the attached reference. Create a single isolated full-body sticker of this same physical miniature, the same model at the same angle. Match colors, material, eye style, precise proportions and soft upper-left studio lighting. ",
+  "end": " 1:1 square. Use true clean transparent alpha right up to silhouette. Center entire figure including feet, attachments and raised paws with 7–10% clear margin on every side, not cropped. Full character only, no scene, no floor, no cast shadow, no white border, no type, no floating marks, no clothing or accessories beyond the specified reference. No extra limbs, no fingers. One character. No sheet.",
+  "characters": [
+    {
+      "id": "ppiyagi",
+      "name": "삐약이",
+      "design": "Ppiyagi is the SAME yellow egg-shaped detective chick. Preserve the sculpted red heart crest, gold-orange two-part beak, feet, round apricot blush, knotted coral bandana with two ends pointing viewer RIGHT, and especially the ONE dark wine magnifying glass held in its viewer LEFT wing, still centered over that eye with the same lens reflection. The eye in the glass also changes expression. Keep both wings, no human features. Fine tactile yellow clay.",
+      "reference": "../lineup/assets/ppiyagi.png"
+    },
+    {
+      "id": "luv",
+      "name": "러브",
+      "design": "Luv is the SAME strawberry pink, plump, single heart-shaped clay friend. Preserve its two asymmetrical generous lobes with a deep central cleft and a tapered bottom, two pink oval cheek patches, two short rounded paws, tiny two feet, warm chocolate expression and soft fine velvety clay grain. No separate head, no eyebrows unless essential, no new heart props. Expressive, spontaneous.",
+      "reference": "../lineup/assets/luv.png"
+    },
+    {
+      "id": "not",
+      "name": "낫",
+      "design": "Not is the SAME compact pale lilac rounded square speech bubble with exactly one subtle triangular point at upper RIGHT, big gentle dark brown eyebrows over vertical oval chocolate eyes, tiny thin chocolate mouth, two rounded short mitten paws and two stubby feet. Preserve this silhouette closely, matte lilac micro-grain clay and proportions. Quietly observant personality.",
+      "reference": "../lineup/assets/not.png"
+    },
+    {
+      "id": "mongle",
+      "name": "몽글이",
+      "design": "Mongle is the SAME luminous, softly translucent pearly lavender jelly ghost with a curled wisp on top, floating scalloped hem drifting toward viewer RIGHT, no legs or feet. Preserve deep violet eyes, tiny mouth, three slanted pink blush marks on each cheek, translucent flippers and the SINGLE glowing peach-pink heart hugged in front of its tummy. The internal heart glow is contained inside its body. Preserve the dimensional highlights and transparent jelly edges. Tender and soft.",
+      "reference": "../lineup/assets/mongle.png"
+    }
+  ],
+  "expressions": [
+    {
+      "id": "joy",
+      "name": "기쁨",
+      "number": 1,
+      "emotion": "Delighted JOY. Both eyes curved shut in happy upside-down U arcs. A big open joyful laugh. Relaxed and beaming, leaning into the laugh.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/01-joy.png",
+          "gesture": "Beak open in a laugh, the free wing extended outward in delight."
+        },
+        {
+          "character": "luv",
+          "file": "luv/01-joy.png",
+          "gesture": "One paw rests on the tummy and the other waves out to the side."
+        },
+        {
+          "character": "not",
+          "file": "not/01-joy.png",
+          "gesture": "A rare carefree smile, eyes closed and brows delighted, one paw on belly."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/01-joy.png",
+          "gesture": "Beam tenderly, eyes happily curved, nuzzle the heart."
+        }
+      ]
+    },
+    {
+      "id": "sad",
+      "name": "슬픔",
+      "number": 2,
+      "emotion": "Genuine SADNESS. Inner ends of brows tipped up, downturned mouth, watery downcast eyes. A distinct translucent light-blue teardrop clings to a cheek. Shoulders slumped. No smile.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/02-sad.png",
+          "gesture": "Free wing wiping a tear from the uncovered eye; beak points down."
+        },
+        {
+          "character": "luv",
+          "file": "luv/02-sad.png",
+          "gesture": "Droop both paws, small wobbly frown."
+        },
+        {
+          "character": "not",
+          "file": "not/02-sad.png",
+          "gesture": "One tear, hands together low in front, deep little frown."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/02-sad.png",
+          "gesture": "Hug the heart tightly and bow slightly; show one prominent tear."
+        }
+      ]
+    },
+    {
+      "id": "flustered",
+      "name": "당황",
+      "number": 3,
+      "emotion": "FLUSTERED and caught off guard. Awkward crooked nervous squiggly grimace, both eyes glancing sideways, uneven tense eyebrows and a SINGLE small blue sweat bead attached at the temple. Readable nervous comedy. No tears and no round O mouth.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/03-flustered.png",
+          "gesture": "Raised free wing to its temple and a crooked embarrassed beak."
+        },
+        {
+          "character": "luv",
+          "file": "luv/03-flustered.png",
+          "gesture": "An embarrassed sideways glance; one paw at the temple, the other half-raised."
+        },
+        {
+          "character": "not",
+          "file": "not/03-flustered.png",
+          "gesture": "One brow much higher, paw awkwardly scratching the side of head."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/03-flustered.png",
+          "gesture": "One flipper to cheek, other still holding the glowing heart."
+        }
+      ]
+    },
+    {
+      "id": "thinking",
+      "name": "고민",
+      "number": 4,
+      "emotion": "Deep in THOUGHT. Concentrated brows knitted, eyes glancing thoughtfully up to the viewer left, small pursed lips or a short pensive horizontal mouth, head tilted. One paw tucked at chin. No crying or sweat.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/04-thinking.png",
+          "gesture": "Press free wing under beak and squint at a clue, preserve the glass."
+        },
+        {
+          "character": "luv",
+          "file": "luv/04-thinking.png",
+          "gesture": "One paw to chin and the other folded underneath, gaze upwards, visibly puzzling over something."
+        },
+        {
+          "character": "not",
+          "file": "not/04-thinking.png",
+          "gesture": "Furrow brows slightly, look up to one side with a skeptical squint, one arm folded across body under its chin paw."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/04-thinking.png",
+          "gesture": "Raise one flipper to chin, cradle the heart with the other."
+        }
+      ]
+    },
+    {
+      "id": "flutter",
+      "name": "설렘",
+      "number": 5,
+      "emotion": "Romantic FLUTTER, bashfully smitten. Two LARGE glossy chocolate eyes with tiny heart-shaped catchlights, vivid pink blush, shy small closed smile, a slight tilt and tucked-in excited pose. No flying hearts or graphics.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/05-flutter.png",
+          "gesture": "Free wing close to blushing cheek, heart crest perked, pink glint in magnified eye."
+        },
+        {
+          "character": "luv",
+          "file": "luv/05-flutter.png",
+          "gesture": "Nestle both paws against blushing cheeks, sparkling gaze and a bashful closed smile."
+        },
+        {
+          "character": "not",
+          "file": "not/05-flutter.png",
+          "gesture": "Both paws clasped below mouth, slightly raised brows, big sparkling heart glints, lilac face flushed pink."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/05-flutter.png",
+          "gesture": "Squeeze the glowing heart up near its face, gaze up with heart highlights."
+        }
+      ]
+    },
+    {
+      "id": "cheer",
+      "name": "응원",
+      "number": 6,
+      "emotion": "Pumping up a friend with energetic ENCOURAGEMENT. Determined bright grin, one eye winking, the other wide open; one rounded paw punched proudly upward in a clear “you can do it” gesture. Full paw in frame.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/06-cheer.png",
+          "gesture": "Viewers RIGHT wing high in a fist pump; magnified eye remains open, the other winks, open excited beak.",
+          "refinement": "Use case: background-extraction. Remove the faint light-colored semi-transparent haze around the outer contours of this single supplied transparent PNG mascot, especially around the crest and the feet. Make a pristine, precisely masked true transparent PNG with alpha=0 directly outside its edges on all sides. NO glow, shadow, white trim, haze, or halo. Preserve the exact artwork including its pose and 3D clay texture, size in the square canvas, color, the heart-shaped red crest, one magnified open eye in the burgundy lens, a winking eye, raised fist on the right, the happy beak, scarf and little feet. Keep the full figure and attachment details at the same size, position and aspect ratio, with all original parts inside the frame. Do not add or change any visual detail of the character. Only one figure."
+        },
+        {
+          "character": "luv",
+          "file": "luv/06-cheer.png",
+          "gesture": "Heroic spirited pose, one paw up beside the right lobe and one pumping in front."
+        },
+        {
+          "character": "not",
+          "file": "not/06-cheer.png",
+          "gesture": "A decisive raised paw on viewer left and a confident grin, raised brow, clearly winking."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/06-cheer.png",
+          "gesture": "One flipper raised high on viewer left and the other still holding the glowing heart."
+        }
+      ]
+    },
+    {
+      "id": "surprise",
+      "name": "놀람",
+      "number": 7,
+      "emotion": "Wide-eyed ASTONISHMENT. Symmetric very round enlarged open eyes, high lifted brows, a perfectly round open O mouth, recoiling a little in a sudden gasp. No sweat, tears or symbols.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/07-surprise.png",
+          "gesture": "Open orange beak in surprise, oversized eye in the glass, free wing thrown outward."
+        },
+        {
+          "character": "luv",
+          "file": "luv/07-surprise.png",
+          "gesture": "Both paws held against the sides of the face as if gasping."
+        },
+        {
+          "character": "not",
+          "file": "not/07-surprise.png",
+          "gesture": "Hold both paws by cheeks, round mouth and astonished round eyes."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/07-surprise.png",
+          "gesture": "Flippers spread apart in astonishment, the same glowing heart centered just above the belly."
+        }
+      ]
+    },
+    {
+      "id": "sleepy",
+      "name": "졸림",
+      "number": 8,
+      "emotion": "Very SLEEPY. Two closed gently downward-curved eyelids, a soft languid yawn, tilted drowsy head and relaxed posture. No tears, no smile, no text, no Z symbols.",
+      "variants": [
+        {
+          "character": "ppiyagi",
+          "file": "ppiyagi/08-sleepy.png",
+          "gesture": "Closed eye seen through the lens too. Free wing covering a little yawning beak."
+        },
+        {
+          "character": "luv",
+          "file": "luv/08-sleepy.png",
+          "gesture": "Eyes sleepily closed and a little paw up to a yawning mouth."
+        },
+        {
+          "character": "not",
+          "file": "not/08-sleepy.png",
+          "gesture": "Drooping brows, resting its tilted cheek against a little paw, completely relaxed."
+        },
+        {
+          "character": "mongle",
+          "file": "mongle/08-sleepy.png",
+          "gesture": "Rest cheek sleepily on top of its glowing heart, two closed eyelids and a tiny drowsy mouth."
+        }
+      ]
+    }
+  ]
+}

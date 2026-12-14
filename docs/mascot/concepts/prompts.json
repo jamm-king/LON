@@ -1,0 +1,78 @@
+[
+  {
+    "title": "하트 말풍선",
+    "id": "heart",
+    "role": "상담 시작",
+    "caption": "“무슨 일 있었어? 천천히 얘기해 줘.”",
+    "description": "볼을 감싸고 귀 기울이는 분홍 하트. 말풍선 꼬리가 있어 작은 채팅 아이콘으로도 잘 보여요.",
+    "material": "플랫 일러스트",
+    "palette": [
+      "#86152C",
+      "#F85D71",
+      "#FFABAD"
+    ],
+    "index": 1,
+    "src": "concepts/01-heart.png",
+    "href": "concepts/01-heart.png",
+    "routeName": "ImageGen",
+    "showCaptions": true,
+    "prompt": "Use case: logo-brand. Create a single original Korean mobile relationship app mascot, a heart-shaped speech bubble with a personality. A broad plump coral-pink heart has two softly unequal lobes and its lower tip curls left into one unmistakable curved speech-bubble tail. Its face is two dark cocoa oval eyes with tiny glints, a tiny warm smile and two peach blush dashes. A pair of small pink mitten hands cups its cheeks in an attentive listening pose. A pair of tiny matching feet. One small white bean-shaped shine on its left lobe. A wonderfully bold, iconic silhouette, a little asymmetric and playful. Flat 2D sticker illustration, confident thick even warm burgundy contour around clean solid shapes, very limited palette, restrained deep rose cel shading, crisp edges. Two tiny short pink listening rays just to the upper right of the character. No sticker border. Uniform edge-to-edge pale blush background #FFF0F2, a tiny flat oval contact shadow. Square, front facing, centered full figure, about 70% of the canvas width, generous breathing room all around, visually legible at 48px. No words, no type or numbers, no logo, no frame, no additional characters, no mockup, no scenery, no texture. One beautiful finished illustration."
+  },
+  {
+    "title": "탐정 병아리",
+    "id": "chick",
+    "role": "판독 중",
+    "caption": "“잠깐, 이 대화에 힌트가 있어!”",
+    "description": "하트 깃털을 달고 돋보기를 든 병아리. 판독 중에 눈동자가 문장을 따라 움직이게 할 수 있어요.",
+    "material": "색연필 드로잉",
+    "palette": [
+      "#663524",
+      "#FF935F",
+      "#FFD35D"
+    ],
+    "index": 2,
+    "src": "concepts/02-chick.png",
+    "href": "concepts/02-chick.png",
+    "routeName": "ImageGen",
+    "showCaptions": true,
+    "prompt": "Use case: stylized-concept. Create one original character for a Korean relationship app. A butter-yellow detective chick with one charming coral heart-shaped feather sprout on its head and tiny orange feet. Its tiny wing holds a round, dark plum-handled magnifying glass right in front of one eye so that a curious oversized round black eye peers out, second eye tiny like a seed; intent and amusing, not surprised. A small persimmon beak and apricot cheeks. Round squat egg-shaped proportions, pink triangular neckerchief, no hat. Standing with a little forward lean, mostly frontal, in mid-investigation. Make a polished Korean stationery illustration with visible hand-rubbed colored pencil and wax pastel fill, lively irregular dark umber pencil lines, matte paper grain, small confident drawn marks; one subtle scribbled ochre grounding shadow. Quiet uniform pale vanilla paper #FFF6DE right to all edges. Square artwork, single centered full body, mascot spans about 70% of canvas, generous clear breathing room, unmistakably legible silhouette even at thumbnail size. No scenery, no lettering, no other objects, no frame, no words, no logo, no extra characters, no contact sheet. One finished illustration."
+  },
+  {
+    "title": "감정 유령",
+    "id": "ghost",
+    "role": "감정 표현",
+    "caption": "“오늘 네 마음은 무슨 색이야?”",
+    "description": "품에 안은 하트가 은은하게 빛나요. 사용자가 선택한 기분에 맞춰 몸 색을 바꿀 수 있어요.",
+    "material": "반투명 젤리 3D",
+    "palette": [
+      "#76529F",
+      "#CBACF4",
+      "#FFADCF"
+    ],
+    "index": 3,
+    "src": "concepts/03-ghost.png",
+    "href": "concepts/03-ghost.png",
+    "routeName": "ImageGen",
+    "showCaptions": true,
+    "prompt": "Use case: stylized-concept. One iconic original floating 'mood ghost' mascot for a Korean relationship app. Imagine a small, shy, translucent lavender jelly spirit with a soft rounded dome, a playful curl on top and a drifting scalloped lower edge sweeping to one side, shaped a little like a fluttering handkerchief. A single luminous peach-pink heart glows inside the belly, clearly visible between two tiny flipper-like arms gently hugging it. Two inky purple oval eyes looking a little to the side, the tiniest shy smile, vivid pink blush under the eyes. Its color softly shifts between lilac, periwinkle and rose, readable lavender silhouette. Beautiful high-end 3D translucent gummy designer toy render, soft studio refractions, delicate pearl rim light and restrained highlights, no outline. Calm pale lilac seamless solid backdrop #F1ECFF, tiny diffused violet oval shadow underneath floating character, gentle and comforting, never spooky. Square balanced art direction, opposing tilt to imply levitation, centered full character, around 70 percent frame height, clean generous margins. No distracting confetti, no lettering, no logo, no border, no additional characters or props, no scenery. One beautiful finished artwork."
+  },
+  {
+    "title": "Luv & Not",
+    "id": "duo",
+    "role": "판독 결과",
+    "caption": "“설레겠다!”  “앞뒤 대화도 볼까?”",
+    "description": "러브는 먼저 공감하고 낫은 대화의 맥락을 짚어요. 같은 대화를 두 친구의 시선으로 살펴볼 수 있어요.",
+    "material": "클레이 3D",
+    "palette": [
+      "#633835",
+      "#FF8893",
+      "#D8B6DF"
+    ],
+    "index": 4,
+    "src": "concepts/04-duo.png",
+    "href": "concepts/04-duo.png",
+    "routeName": "ImageGen",
+    "showCaptions": true,
+    "prompt": "Use case: stylized-concept. Design a pair of two original small companion mascots for Luv Or Not, a Korean relationship chat app. Exactly two distinct characters form a close, unified duo with a subtle lean toward each other, front-facing. Left is Luv, a strawberry pink soft chunky heart-shaped creature with two big curved lobes, happy inverted-U eyes, tiny open delighted smile, rosy oval cheeks, stubby paws, rounded small feet. Right is Not, a pale violet rounded-square speech-bubble creature with one little pointed tuft at its top corner, narrow dark oval eyes, gently raised eyebrow, a tiny thoughtful mouth, a little paw resting under its chin, short feet. Luv rests a paw encouragingly against its friend. Two little friendly personalities, one exuberant and one quietly analytical, equal in presence. A single tiny pink heart hovering in the gap above them. Art direction: boutique hand-sculpted matte polymer clay designer toys with subtle tactile grain, exquisite simple volumes, dimensional chocolate-colored inset faces, soft warm side light and contact shadows. Uniform pastel peach cream background #FFF1E7 without a horizon or set. Square composition, compact centered pair occupying 79 percent width, both complete with ample negative space and no clipping. No other items, no clothing, no labels, absolutely no text, letters, logos or watermarks. One beautiful finished artwork."
+  }
+]
