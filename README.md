@@ -2,6 +2,8 @@
 
 Flutter + FastAPI + PostgreSQL(pgvector) + Redis
 
+[4인 개발 설계 및 요구사항 문서](docs/README.md)
+
 ```
 LON/
 ├── docker-compose.yml   # db(pgvector) / redis / api
