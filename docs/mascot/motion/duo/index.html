@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>러브와 낫의 여덟 가지 표정 · Luv Or Not</title>
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="brand">Luv<em>Or</em>Not</p><h1>러브와 낫의 여덟 가지 표정</h1></div>
+    <a href="duo.webp" id="animation">애니메이션 열기</a>
+  </header>
+  <div id="lon-duo" aria-busy="true">
+    <style>
+      #lon-duo { display:grid; gap:var(--font-size-base,14px); word-break:keep-all }
+      #lon-duo .pair { display:flex; justify-content:space-around; align-items:flex-start }
+      #lon-duo figure { width:49%; margin:0; text-align:center; min-width:0 }
+      #lon-duo figure canvas { display:block; margin:auto; width:min(100%,284px); aspect-ratio:1 }
+      #lon-duo .line { display:block; margin-top:calc(var(--font-size-base,14px) * .35) }
+      #lon-duo .caption { text-align:center }
+      #lon-duo .timeline { display:flex; gap:var(--font-size-base,14px); align-items:center }
+      #lon-duo .timeline input { flex:1; min-width:0 }
+      #lon-duo [data-stage] { min-width:6.5em; text-align:right }
+      #lon-duo .buttons, #lon-duo .controls { justify-content:center }
+    </style>
+    <div class="views viz-row" role="group" aria-label="비교 방식">
+      <button disabled type="button" class="btn" data-view="both" aria-pressed="true">둘이 함께</button>
+      <button disabled type="button" class="btn" data-view="luv" aria-pressed="false">러브</button>
+      <button disabled type="button" class="btn" data-view="not" aria-pressed="false">낫</button>
+    </div>
+    <div class="pair">
+      <figure>
+        <canvas width="600" height="600" role="img" aria-label="러브의 표정 변화"></canvas>
+        <figcaption><span data-title>러브</span><span class="line"></span></figcaption>
+      </figure>
+      <figure>
+        <canvas width="600" height="600" role="img" aria-label="낫의 표정 변화"></canvas>
+        <figcaption><span data-title>낫</span><span class="line"></span></figcaption>
+      </figure>
+    </div>
+    <div class="caption" aria-live="polite" aria-atomic="true" data-caption>표정을 불러오는 중…</div>
+    <div class="buttons viz-row" role="group" aria-label="감정 선택" data-faces>
+      <button disabled class="btn" type="button" aria-pressed="true">기쁨</button>
+      <button disabled class="btn" type="button" aria-pressed="false">슬픔</button>
+      <button disabled class="btn" type="button" aria-pressed="false">당황</button>
+      <button disabled class="btn" type="button" aria-pressed="false">고민</button>
+      <button disabled class="btn" type="button" aria-pressed="false">설렘</button>
+      <button disabled class="btn" type="button" aria-pressed="false">응원</button>
+      <button disabled class="btn" type="button" aria-pressed="false">놀람</button>
+      <button disabled class="btn" type="button" aria-pressed="false">졸림</button>
+    </div>
+    <div class="timeline">
+      <input disabled class="form-range" type="range" min="0" max="1500" value="0" step="1" aria-label="재생 위치">
+      <span class="text-muted text-small" data-stage>경청</span>
+    </div>
+    <div class="controls viz-row">
+      <button disabled class="btn btn-primary" type="button" data-play>재생</button>
+      <button disabled class="btn" type="button" aria-pressed="false" data-all>전체 재생</button>
+      <label><span class="sr-only">재생 속도</span>
+        <select disabled class="form-select" aria-label="재생 속도">
+          <option value="1">1배속</option>
+          <option value="0.5">0.5배속</option>
+          <option value="0.25">0.25배속</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</main>
+<script src="motion.js"></script>
+<script src="../luv/motion.js"></script>
+<script src="../not/motion.js"></script>
+<script src="player.js"></script>
+<script>
+  startDuo(document.getElementById('lon-duo'), {luv:Luv.files,not:Not.files}, null, location.hash.slice(1));
+</script>
+</body>
+</html>
