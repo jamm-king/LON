@@ -90,4 +90,4 @@ python -m compileall -q app
 python -m pytest
 ```
 
-compileall은 문법 검사만 수행한다. [현재 서버 의존성](../backend/requirements.txt)에는 pytest와 Alembic이 없다. 도입 시 개발 의존성 및 실행 방법을 함께 기록한다. 서버 시험은 backend/tests, Flutter 시험은 frontend/test 아래에 기능별로 배치한다. 외부 서비스 응답은 합성 자료로 대체하고 실제 공급자 연동 결과는 따로 기록한다.
+compileall은 문법 검사만 수행한다. Alembic은 [서버 의존성](../backend/requirements.txt)에, pytest는 [개발 의존성](../backend/requirements-dev.txt)에 포함되어 있으며, DB 테스트는 `RUN_DB_TESTS=1` 환경변수로 실행한다. 서버 시험은 backend/tests, Flutter 시험은 frontend/test 아래에 기능별로 배치한다. 외부 서비스 응답은 합성 자료로 대체하고 실제 공급자 연동 결과는 따로 기록한다.
