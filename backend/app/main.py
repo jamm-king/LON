@@ -3,16 +3,17 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import text
 
+from app.analysis.router import router as analysis_router
 from app.auth import router as auth_router
-from app.db import Base, engine, redis
+from app.counsel.router import router as counsel_router
+from app.db import engine, redis
+from app.discovery.router import router as discovery_router
+from app.messenger.router import router as messenger_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # shortcut: create_all 은 기존 테이블의 컬럼 변경을 반영하지 못함, 스키마가 자주 바뀌기 시작하면 Alembic 도입
-    async with engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
+    # 스키마는 Alembic(backend/migrations)으로 관리한다. 서버 시작 전에 alembic upgrade head 가 실행된다.
     yield
     await redis.aclose()
     await engine.dispose()
@@ -20,6 +21,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="LON API", lifespan=lifespan)
 app.include_router(auth_router)
+
+# 모듈 라우터: 각 담당자는 자기 router.py 에만 경로를 추가한다.
+app.include_router(counsel_router)
+app.include_router(analysis_router)
+app.include_router(messenger_router)
+app.include_router(discovery_router)
 
 
 @app.get("/health")
