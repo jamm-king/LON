@@ -11,6 +11,7 @@
 | [기능 요구사항](functional-requirements.md) | 사용자가 하는 일, 기존 기획 번호, 미결정 기능 |
 | [유스케이스 다이어그램](use-cases.md) | 회원과 상대방의 역할, 9개 시나리오의 정상·예외 흐름 |
 | [화면 설계서](screens.md) | 13개 화면과 구성 요소, 이동 경로, 주요 와이어프레임 |
+| [앱 디자인 가이드](design/README.md) | [화면 시안 19장](design/review-board.html), 색상과 글꼴, 캐릭터 사용 기준 |
 | [비기능 요구사항](non-functional-requirements.md) | 응답 시간, 접근 통제, 장애 복구, 측정 조건 |
 | [아키텍처와 클래스](architecture.md) | 모듈 의존성, 객체 관계, 데이터 소유권 |
 | [ERD](erd.md) | 판독과 상담, 매칭과 채팅의 관계 및 저장소 구분 |
