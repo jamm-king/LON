@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -31,7 +32,7 @@ class RecommendationOut(BaseModel):
 
 
 class MatchItem(BaseModel):
-    id: str
+    id: UUID
     nickname: str
     can_chat: bool
 

@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from uuid import UUID
 
 from .schemas import Card, CardKind, MatchItem
 
@@ -14,6 +15,14 @@ Provider = Callable[[CardKind, str], Awaitable[list[Card]]]
 
 class ProviderUnavailable(Exception):
     """외부 검색 실패 또는 시간 초과. 라우터가 503 으로 바꾼다."""
+
+
+class MatchNotFound(Exception):
+    """매칭이 없거나 actor 가 참여자가 아니다. C 는 404 로 처리한다."""
+
+
+class ChatNotAllowed(Exception):
+    """참여자지만 can_chat 이 거짓이다. C 는 403 으로 처리한다."""
 
 
 DEMO_CARDS: dict[str, list[Card]] = {
@@ -63,20 +72,22 @@ async def search_cards(kind: CardKind, keyword: str, provider: Provider = demo_p
 
 @dataclass(frozen=True)
 class DemoMatch:
-    id: str
+    id: UUID
     user_a: int  # 작은 사용자 ID (docs/table-specification.md matches)
     user_b: int
     can_chat: bool
 
 
-# docs/verification.md: 참가자 7·8 의 허용 매칭 1개, 거절 매칭 1개. 9 는 허용 매칭의 비참여자다.
-ALLOWED_MATCH_ID = "5b0c1f9e-7d2a-4c8e-9a51-3f6d2e8b7c10"
-REFUSED_MATCH_ID = "c4e9a7d2-1b3f-4e6a-8d05-9f2c7b1e6a34"
+# docs/verification.md: 참가자 7·8, 비참여자 9. ID 는 C 의 messenger/match_access.py 고정 매칭과 같다.
+ALLOWED_MATCH_ID = UUID("11111111-1111-4111-8111-111111111111")
+FORBIDDEN_MATCH_ID = UUID("22222222-2222-4222-8222-222222222222")
+SECOND_ALLOWED_MATCH_ID = UUID("33333333-3333-4333-8333-333333333333")  # 서로 다른 두 방 시험용
 
 # shortcut: 매칭을 메모리 고정값으로 둔다. matches 테이블 마이그레이션이 머지되면 DB 조회로 바꾼다.
 DEMO_MATCHES = (
     DemoMatch(id=ALLOWED_MATCH_ID, user_a=7, user_b=8, can_chat=True),
-    DemoMatch(id=REFUSED_MATCH_ID, user_a=7, user_b=9, can_chat=False),
+    DemoMatch(id=FORBIDDEN_MATCH_ID, user_a=7, user_b=8, can_chat=False),
+    DemoMatch(id=SECOND_ALLOWED_MATCH_ID, user_a=7, user_b=8, can_chat=True),
 )
 DEMO_NICKNAMES = {7: "테스터7", 8: "테스터8", 9: "테스터9"}
 
@@ -91,14 +102,15 @@ async def list_matches(actor_id: int) -> list[MatchItem]:
     return items
 
 
-async def get_chat_pair(actor_id: int, match_id: str) -> tuple[int, int] | None:
-    """C 공개 함수. actor 가 참여자이고 can_chat 이 참일 때만 (user_a, user_b), 아니면 None.
+async def get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
+    """C 공개 함수. actor 가 참여자이고 can_chat 이 참이면 (user_a, user_b).
 
-    없는 매칭과 거절된 매칭을 구분하지 않는다. C 는 None 이면 방을 만들지 않는다.
+    없는 매칭·비참여자는 MatchNotFound, 대화 불허는 ChatNotAllowed.
+    비참여자에게 매칭 존재 여부를 알리지 않으려고 두 경우를 같은 예외로 묶는다.
     """
-    for match in DEMO_MATCHES:
-        if match.id == match_id:
-            if match.can_chat and actor_id in (match.user_a, match.user_b):
-                return match.user_a, match.user_b
-            return None
-    return None
+    match = next((m for m in DEMO_MATCHES if m.id == match_id), None)
+    if match is None or actor_id not in (match.user_a, match.user_b):
+        raise MatchNotFound
+    if not match.can_chat:
+        raise ChatNotAllowed
+    return match.user_a, match.user_b

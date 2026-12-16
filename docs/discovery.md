@@ -45,19 +45,38 @@ D 담당 범위의 결정 초안과 W1D 모의 구현 기준이다. **결정** �
 
 ### 매칭과 get_chat_pair
 
+ID 는 C 의 `messenger/match_access.py` 고정 매칭과 같다. 9 는 모든 매칭의 비참여자다.
+
 | 매칭 ID | 참여자 | can_chat |
 |---|---|---|
-| 5b0c1f9e-7d2a-4c8e-9a51-3f6d2e8b7c10 | 7, 8 | true |
-| c4e9a7d2-1b3f-4e6a-8d05-9f2c7b1e6a34 | 7, 9 | false |
+| 11111111-1111-4111-8111-111111111111 | 7, 8 | true |
+| 22222222-2222-4222-8222-222222222222 | 7, 8 | false |
+| 33333333-3333-4333-8333-333333333333 | 7, 8 | true (서로 다른 두 방 시험용) |
+
+`get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]`
+
+| 경우 | 결과 | C 응답 |
+|---|---|---|
+| 참여자, can_chat 참 | (user_a, user_b) | 방 개설·접속 |
+| 없는 매칭 또는 비참여자 | `MatchNotFound` | 404 |
+| 참여자, can_chat 거짓 | `ChatNotAllowed` | 403 |
+
+비참여자에게는 매칭이 있는지도 알리지 않으려고 404 하나로 묶는다. D 는 C 의 예외를 가져오지 않는다(의존 방향 C → D). C 는 `match_access.py` 의 `TODO(W2D)` 자리에서 아래처럼 바꾸면 된다.
 
 ```python
-from app.discovery.service import get_chat_pair
+from app.discovery import service as discovery
 
-pair = await get_chat_pair(actor_id, match_id)  # (user_a, user_b) 또는 None
+
+async def default_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
+    try:
+        return await discovery.get_chat_pair(actor_id, match_id)
+    except discovery.MatchNotFound as exc:
+        raise MatchNotFoundError("match not found") from exc
+    except discovery.ChatNotAllowed as exc:
+        raise ChatNotAllowedError("chat not allowed") from exc
 ```
 
-- 참여자이고 can_chat 이 참일 때만 두 사용자 ID 를 돌려준다. 없는 매칭, 비참여자, 대화 불허는 모두 None 이다. C 는 None 이면 방을 만들지 않는다.
-- 지금은 메모리 고정값이다. matches 테이블이 생기면 같은 시그니처로 DB 를 조회한다.
+지금은 메모리 고정값이다. matches 테이블이 생기면 같은 시그니처로 DB 를 조회한다.
 
 ### Flutter `frontend/lib/features/discovery`
 
@@ -85,7 +104,7 @@ dart run test/discovery/discovery_client_test.dart
 
 | 변경 | 파일 | 확인할 사람 |
 |---|---|---|
-| matches 모델과 마이그레이션 | app/discovery/models.py, migrations/versions/, migrations/env.py import 한 줄 | C (rooms 가 matches 를 참조), B (같은 0002 리비전 충돌 여부) |
+| matches 모델과 마이그레이션 | app/discovery/models.py, migrations/versions/0003 (C 의 0002_messenger_rooms_messages 다음), migrations/env.py import 한 줄 | C (rooms.match_id FK 추가), B (리비전 순서) |
 | 외부 검색용 HTTP 클라이언트 | backend/requirements.txt 에 httpx | 전원 |
 | 지도와 링크 열기 | frontend/pubspec.yaml, pubspec.lock | 전원 |
 | D1 진입 | features/messenger/messenger_screen.dart | C |

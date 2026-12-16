@@ -128,18 +128,23 @@ const _demoCards = <String, List<Map<String, dynamic>>>{
   ],
 };
 
-// 테스트 계정 7 기준 (서버 service.DEMO_MATCHES 와 같은 ID).
+// 테스트 계정 7 기준 (서버 service.DEMO_MATCHES, C 의 match_access.py 와 같은 ID).
 const _demoMatches = <String, dynamic>{
   'items': [
     {
-      'id': '5b0c1f9e-7d2a-4c8e-9a51-3f6d2e8b7c10',
+      'id': '11111111-1111-4111-8111-111111111111',
       'nickname': '테스터8',
-      'can_chat': true
+      'can_chat': true,
     },
     {
-      'id': 'c4e9a7d2-1b3f-4e6a-8d05-9f2c7b1e6a34',
-      'nickname': '테스터9',
-      'can_chat': false
+      'id': '22222222-2222-4222-8222-222222222222',
+      'nickname': '테스터8',
+      'can_chat': false,
+    },
+    {
+      'id': '33333333-3333-4333-8333-333333333333',
+      'nickname': '테스터8',
+      'can_chat': true,
     },
   ],
 };

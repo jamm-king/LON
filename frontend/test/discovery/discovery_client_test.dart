@@ -53,8 +53,8 @@ Future<void> main() async {
 
   final matches = await client.matches();
   check(
-    '매칭 목록은 허용 1개와 거절 1개',
-    matches.length == 2 && matches.first.canChat && !matches.last.canChat,
+    '매칭 목록은 허용 2개와 거절 1개',
+    matches.length == 3 && matches.where((m) => m.canChat).length == 2,
     matches.map((m) => (m.nickname, m.canChat)).toList(),
   );
 

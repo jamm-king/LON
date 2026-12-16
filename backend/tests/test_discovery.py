@@ -1,4 +1,5 @@
 import time
+from uuid import UUID
 
 import pytest
 
@@ -95,16 +96,22 @@ async def test_matches_show_partner_and_can_chat(client, users, login_as):
     assert response.status_code == 200
     assert response.json() == {
         "items": [
-            {"id": service.ALLOWED_MATCH_ID, "nickname": "테스터8", "can_chat": True},
-            {"id": service.REFUSED_MATCH_ID, "nickname": "테스터9", "can_chat": False},
+            {"id": str(service.ALLOWED_MATCH_ID), "nickname": "테스터8", "can_chat": True},
+            {"id": str(service.FORBIDDEN_MATCH_ID), "nickname": "테스터8", "can_chat": False},
+            {"id": str(service.SECOND_ALLOWED_MATCH_ID), "nickname": "테스터8", "can_chat": True},
         ]
     }
 
 
-async def test_matches_only_include_own(client, users, login_as):
+async def test_matches_show_partner_from_other_side(client, users, login_as):
     login_as(users[8])
-    response = await client.get("/v1/matches")
-    assert response.json() == {"items": [{"id": service.ALLOWED_MATCH_ID, "nickname": "테스터7", "can_chat": True}]}
+    items = (await client.get("/v1/matches")).json()["items"]
+    assert {item["nickname"] for item in items} == {"테스터7"}
+
+
+async def test_non_participant_has_no_matches(client, users, login_as):
+    login_as(users[9])
+    assert (await client.get("/v1/matches")).json() == {"items": []}
 
 
 @pytest.mark.parametrize(
@@ -124,18 +131,25 @@ async def test_requires_authentication(client, method, url, json, headers):
 
 
 @pytest.mark.parametrize("actor_id", [7, 8])
-async def test_chat_pair_for_participants_of_allowed_match(actor_id):
-    assert await service.get_chat_pair(actor_id, service.ALLOWED_MATCH_ID) == (7, 8)
+@pytest.mark.parametrize("match_id", [service.ALLOWED_MATCH_ID, service.SECOND_ALLOWED_MATCH_ID])
+async def test_chat_pair_for_participants_of_allowed_match(actor_id, match_id):
+    assert await service.get_chat_pair(actor_id, match_id) == (7, 8)
 
 
 @pytest.mark.parametrize(
     ("actor_id", "match_id"),
     [
         (9, service.ALLOWED_MATCH_ID),  # 비참여자
-        (7, service.REFUSED_MATCH_ID),  # 대화 불허
-        (9, service.REFUSED_MATCH_ID),
-        (7, "00000000-0000-0000-0000-000000000000"),  # 없는 매칭
+        (9, service.FORBIDDEN_MATCH_ID),  # 비참여자에게는 불허 여부도 알리지 않는다
+        (7, UUID("00000000-0000-0000-0000-000000000000")),  # 없는 매칭
     ],
 )
-async def test_chat_pair_refused(actor_id, match_id):
-    assert await service.get_chat_pair(actor_id, match_id) is None
+async def test_chat_pair_match_not_found(actor_id, match_id):
+    with pytest.raises(service.MatchNotFound):
+        await service.get_chat_pair(actor_id, match_id)
+
+
+@pytest.mark.parametrize("actor_id", [7, 8])
+async def test_chat_pair_chat_not_allowed(actor_id):
+    with pytest.raises(service.ChatNotAllowed):
+        await service.get_chat_pair(actor_id, service.FORBIDDEN_MATCH_ID)
