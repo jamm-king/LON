@@ -6,6 +6,12 @@ import 'features/messenger/messenger_screen.dart';
 
 void main() => runApp(const LonApp());
 
+Color _navigationItemColor(Set<WidgetState> states) {
+  return states.contains(WidgetState.selected)
+      ? const Color(0xFFCC2D5C)
+      : const Color(0xFF745F6E);
+}
+
 class LonApp extends StatelessWidget {
   const LonApp({super.key});
 
@@ -13,7 +19,25 @@ class LonApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'LON',
-      theme: ThemeData(colorSchemeSeed: Colors.pink),
+      theme: ThemeData(
+        colorSchemeSeed: Colors.pink,
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: WidgetStateProperty.resolveWith(
+            (states) => IconThemeData(color: _navigationItemColor(states)),
+          ),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              color: _navigationItemColor(states),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
       home: const HomeShell(),
     );
   }
@@ -41,9 +65,9 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.psychology_outlined), selectedIcon: Icon(Icons.psychology), label: '상담'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: '판독'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: '메신저'),
+          NavigationDestination(icon: Icon(Icons.psychology), label: '상담'),
+          NavigationDestination(icon: Icon(Icons.fact_check), label: '판독'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble), label: '메신저'),
         ],
       ),
     );

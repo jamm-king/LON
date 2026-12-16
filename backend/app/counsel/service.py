@@ -1,9 +1,35 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from uuid import UUID, uuid4
 
-from .schemas import TurnDelta, TurnDone
+from .schemas import PersonaId, TurnDelta, TurnDone
 
 DEMO_SESSION_ID = "3dceaf4a-aa05-4e6b-bbdc-b76a65824317"
+
+
+@dataclass(frozen=True)
+class CounselSession:
+    id: UUID
+    actor_id: int
+    persona_id: PersonaId
+
+
+# W2A keeps session metadata in this process until the W3A storage work.
+_sessions: dict[str, CounselSession] = {}
+
+
+def create_session(actor_id: int, persona_id: PersonaId) -> CounselSession:
+    session = CounselSession(id=uuid4(), actor_id=actor_id, persona_id=persona_id)
+    _sessions[str(session.id)] = session
+    return session
+
+
+def can_open_session(actor_id: int, session_id: str) -> bool:
+    if session_id == DEMO_SESSION_ID:
+        return True
+
+    session = _sessions.get(session_id)
+    return session is not None and session.actor_id == actor_id
 
 
 @dataclass(frozen=True)
