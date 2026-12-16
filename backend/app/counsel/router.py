@@ -1,4 +1,4 @@
-"""W1A 합성 상담 턴 API."""
+"""상담 세션과 합성 상담 턴 API."""
 
 from collections.abc import Awaitable, Callable
 from uuid import uuid4
@@ -10,9 +10,10 @@ from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException
 
 from app.auth import get_current_user
+from app.models import User
 
-from .schemas import TurnIn
-from .service import DEMO_SESSION_ID, DEMO_TURNS, stream_turn
+from .schemas import SessionIn, SessionOut, TurnIn
+from .service import DEMO_TURNS, can_open_session, create_session, stream_turn
 
 
 def counsel_error(status_code: int, code: str) -> JSONResponse:
@@ -24,7 +25,7 @@ def counsel_error(status_code: int, code: str) -> JSONResponse:
     )
 
 
-class DemoTurnRoute(APIRoute):
+class CounselRoute(APIRoute):
     def get_route_handler(self) -> Callable[[Request], Awaitable[Response]]:
         handler = super().get_route_handler()
 
@@ -42,17 +43,29 @@ class DemoTurnRoute(APIRoute):
         return handle
 
 
-router = APIRouter(prefix="/v1", tags=["counsel"], route_class=DemoTurnRoute)
+router = APIRouter(prefix="/v1", tags=["counsel"], route_class=CounselRoute)
+
+
+@router.post("/sessions", status_code=201, response_model=SessionOut)
+async def post_session(
+    body: SessionIn, user: User = Depends(get_current_user)
+) -> SessionOut | Response:
+    if body.analysis_id is not None:
+        return counsel_error(503, "ANALYSIS_UNAVAILABLE")
+
+    session = create_session(user.id, body.persona_id)
+    return SessionOut(id=session.id)
 
 
 @router.post(
     "/sessions/{id}/turns",
-    dependencies=[Depends(get_current_user)],
     response_class=StreamingResponse,
     responses={200: {"content": {"text/event-stream": {}}}},
 )
-async def post_turn(id: str, body: TurnIn) -> Response:
-    if id != DEMO_SESSION_ID:
+async def post_turn(
+    id: str, body: TurnIn, user: User = Depends(get_current_user)
+) -> Response:
+    if not can_open_session(user.id, id):
         return counsel_error(404, "SESSION_NOT_FOUND")
 
     turn = DEMO_TURNS.get(body.text)

@@ -1,4 +1,21 @@
+from typing import Literal
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field
+
+
+PersonaId = Literal["ppiyagi", "mongle", "luv-and-not"]
+
+
+class SessionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    persona_id: PersonaId
+    analysis_id: UUID | None = None
+
+
+class SessionOut(BaseModel):
+    id: UUID
 
 
 class TurnIn(BaseModel):

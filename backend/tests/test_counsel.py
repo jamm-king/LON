@@ -1,9 +1,11 @@
 import json
+from uuid import UUID
 
 import pytest
 
 
 TURNS_URL = "/v1/sessions/3dceaf4a-aa05-4e6b-bbdc-b76a65824317/turns"
+SESSIONS_URL = "/v1/sessions"
 
 
 def read_events(response):
@@ -94,3 +96,61 @@ async def test_unknown_demo_session(client, users, login_as):
         json={"text": "친구와 주말 약속을 잡고 싶어요.", "turn_id": "a1"},
     )
     assert_error(response, 404, "SESSION_NOT_FOUND")
+
+
+async def test_create_sessions_without_analysis_and_open_turns(client, users, login_as):
+    login_as(users[7])
+    session_ids = set()
+    for persona_id in ("ppiyagi", "mongle", "luv-and-not"):
+        response = await client.post(SESSIONS_URL, json={"persona_id": persona_id})
+        assert response.status_code == 201
+        assert set(response.json()) == {"id"}
+        session_id = response.json()["id"]
+        assert UUID(session_id).version == 4
+        session_ids.add(session_id)
+
+        turns_url = f"{SESSIONS_URL}/{session_id}/turns"
+        question = await client.post(
+            turns_url, json={"text": "친구와 주말 약속을 잡고 싶어요.", "turn_id": "a1"}
+        )
+        assert read_events(question)[-1] == ("done", {"turn_id": "a1", "hints": []})
+        advice = await client.post(
+            turns_url, json={"text": "토요일 오후가 좋아요.", "turn_id": "a2"}
+        )
+        assert read_events(advice)[-1] == ("done", {"turn_id": "a2", "hints": []})
+
+    assert len(session_ids) == 3
+
+
+async def test_created_session_is_private(client, users, login_as):
+    login_as(users[7])
+    response = await client.post(SESSIONS_URL, json={"persona_id": "mongle"})
+    assert response.status_code == 201
+    session_id = response.json()["id"]
+
+    login_as(users[8])
+    turn = await client.post(
+        f"{SESSIONS_URL}/{session_id}/turns",
+        json={"text": "친구와 주말 약속을 잡고 싶어요.", "turn_id": "a1"},
+    )
+    assert_error(turn, 404, "SESSION_NOT_FOUND")
+
+
+async def test_create_session_requires_authentication(client):
+    response = await client.post(SESSIONS_URL, json={"persona_id": "mongle"})
+    assert_error(response, 401, "UNAUTHENTICATED")
+
+
+@pytest.mark.parametrize("body", [{}, {"persona_id": "unknown"}])
+async def test_create_session_rejects_unknown_or_missing_persona(client, users, login_as, body):
+    login_as(users[7])
+    assert_error(await client.post(SESSIONS_URL, json=body), 422, "INVALID_INPUT")
+
+
+async def test_create_session_with_analysis_reports_unavailable(client, users, login_as):
+    login_as(users[7])
+    response = await client.post(
+        SESSIONS_URL,
+        json={"persona_id": "mongle", "analysis_id": "53f86732-5b6d-4e31-a40a-a0c87187b27b"},
+    )
+    assert_error(response, 503, "ANALYSIS_UNAVAILABLE")

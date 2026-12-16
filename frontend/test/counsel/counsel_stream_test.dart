@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../lib/features/counsel/counsel_client.dart';
+import '../../lib/features/counsel/counsel_persona.dart';
 
 const firstDelta = 'event: delta\ndata: {"turn_id":"a1","text":"어떤 시간대에 "}\n\n';
 const secondDelta =
@@ -71,6 +72,20 @@ Future<void> main() async {
   );
 
   const client = CounselClient();
+  final sessionIds = <String>{};
+  final uuid4 = RegExp(
+    r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$',
+  );
+  for (final persona in CounselPersona.values) {
+    final session = await client.createSession(persona);
+    if (session.persona != persona ||
+        !uuid4.hasMatch(session.id) ||
+        !sessionIds.add(session.id)) {
+      throw StateError('선택한 상담사로 고유한 세션을 생성하지 못했습니다.');
+    }
+  }
+  print('PASS 각 상담사 선택에서 고유한 로컬 세션 생성');
+
   expectUpdates(
     '합성 첫 입력에서 추가 질문 확정',
     await client.sendTurn(text: demoOpening, turnId: 'a1').toList(),

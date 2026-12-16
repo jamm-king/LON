@@ -1,97 +1,148 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'counsel_client.dart';
+import 'counsel_conversation_screen.dart';
+import 'counsel_persona.dart';
+import 'counsel_style.dart';
 
 class CounselScreen extends StatefulWidget {
-  const CounselScreen({super.key});
+  const CounselScreen({super.key, this.client = const CounselClient()});
+
+  final CounselClient client;
 
   @override
   State<CounselScreen> createState() => _CounselScreenState();
 }
 
 class _CounselScreenState extends State<CounselScreen> {
-  final _client = const CounselClient();
-  final _turns = <({String prompt, CounselTurnUpdate reply})>[];
-  StreamSubscription<CounselTurnUpdate>? _subscription;
-  int _nextTurn = 0;
+  CounselPersona _selected = CounselPersona.luvAndNot;
+  bool _starting = false;
+  bool _startFailed = false;
 
-  void _send(String prompt) {
-    final index = _turns.length;
-    final turnId = 'demo-${++_nextTurn}';
-    setState(() {
-      _turns.add((
-        prompt: prompt,
-        reply: (text: '', status: CounselTurnStatus.streaming),
-      ));
-    });
-
-    _subscription = _client.sendTurn(text: prompt, turnId: turnId).listen((
-      reply,
-    ) {
-      if (!mounted) return;
-      setState(() => _turns[index] = (prompt: prompt, reply: reply));
-    });
+  void _select(CounselPersona persona) {
+    if (_selected == persona) return;
+    setState(() => _selected = persona);
   }
 
-  @override
-  void dispose() {
-    _subscription?.cancel();
-    super.dispose();
+  Future<void> _start() async {
+    if (_starting) return;
+    setState(() {
+      _starting = true;
+      _startFailed = false;
+    });
+
+    try {
+      final session = await widget.client.createSession(_selected);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (context) => CounselConversationScreen(
+            client: widget.client,
+            session: session,
+          ),
+        ),
+      );
+    } on Exception {
+      _startFailed = true;
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final lastTurn = _turns.isEmpty ? null : _turns.last;
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 상담')),
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('합성 대화 시연', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView.separated(
-                  reverse: true,
-                  itemCount: _turns.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 16),
-                  itemBuilder: (context, index) {
-                    final turn = _turns[_turns.length - 1 - index];
-                    return _TurnMessages(
-                      prompt: turn.prompt,
-                      reply: turn.reply,
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (lastTurn == null) ...[
-                FilledButton(
-                  onPressed: () => _send(demoOpening),
-                  child: const Text('정상 흐름 시작'),
-                ),
-                OutlinedButton(
-                  onPressed: () => _send(demoInterruptedOpening),
-                  child: const Text('스트림 중단 시연'),
-                ),
-              ] else if (lastTurn.reply.status != CounselTurnStatus.streaming)
-                if (lastTurn.prompt == demoOpening &&
-                    lastTurn.reply.status == CounselTurnStatus.complete)
-                  FilledButton(
-                    onPressed: () => _send(demoAnswer),
-                    child: const Text('답변 보내기 · $demoAnswer'),
-                  )
-                else
-                  OutlinedButton(
-                    onPressed: () => setState(_turns.clear),
-                    child: const Text('시연 선택으로 돌아가기'),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                _PersonaIntro(persona: _selected),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Column(
+                    children: [
+                      for (final persona in CounselPersona.values)
+                        _PersonaOption(
+                          persona: persona,
+                          selected: persona == _selected,
+                          onTap: _starting ? null : () => _select(persona),
+                        ),
+                    ],
                   ),
-            ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 580),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Icon(Icons.link_off, color: counselMuted, size: 18),
+                        Text(
+                          '연결된 판독 요약 없음',
+                          style: TextStyle(color: counselMuted, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_startFailed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          '상담을 시작하지 못했어요. 다시 시도해 주세요.',
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      ),
+                    ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 54),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                      backgroundColor: counselAccent,
+                      foregroundColor: Colors.white,
+                      textStyle: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: _starting ? null : _start,
+                    child: Text(
+                      _starting
+                          ? '상담을 여는 중…'
+                          : '${_selected.displayName}${_selected == CounselPersona.luvAndNot ? '과' : '와'} 상담 시작하기',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -99,43 +150,221 @@ class _CounselScreenState extends State<CounselScreen> {
   }
 }
 
-class _TurnMessages extends StatelessWidget {
-  const _TurnMessages({required this.prompt, required this.reply});
+class _PersonaIntro extends StatelessWidget {
+  const _PersonaIntro({required this.persona});
 
-  final String prompt;
-  final CounselTurnUpdate reply;
+  final CounselPersona persona;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final status = switch (reply.status) {
-      CounselTurnStatus.streaming => '응답 수신 중',
-      CounselTurnStatus.complete => '완료',
-      CounselTurnStatus.incomplete => '미완료',
-    };
-    return Column(
+    final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Chip(label: Text(prompt)),
+        Text(
+          '오늘은 누구와 이야기할까요?',
+          style: const TextStyle(
+            color: counselInk,
+            fontSize: 26,
+            height: 1.23,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+          ),
         ),
-        const SizedBox(height: 8),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (reply.text.isNotEmpty) Text(reply.text),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(status, style: theme.textTheme.labelMedium),
+        const SizedBox(height: 12),
+        const Text(
+          '지금 나에게 필요한 대화 방식을 골라 보세요.',
+          style: TextStyle(color: counselMuted, fontSize: 14, height: 1.55),
+        ),
+      ],
+    );
+    final artwork = Image.asset(
+      persona.cloudAsset,
+      height: 174,
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
+    );
+
+    return CounselHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 16, 14),
+        child: Column(
+          children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  text: 'Luv ',
+                  children: [
+                    TextSpan(
+                      text: 'Or',
+                      style: TextStyle(
+                        color: counselAccent,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    TextSpan(text: ' Not'),
+                  ],
                 ),
-              ],
+                style: TextStyle(
+                  color: counselInk,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 265 ||
+                    MediaQuery.textScalerOf(context).scale(16) >= 24) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      title,
+                      Center(child: artwork),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: title),
+                    const SizedBox(width: 8),
+                    Expanded(child: artwork),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonaOption extends StatelessWidget {
+  const _PersonaOption({
+    required this.persona,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CounselPersona persona;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(22),
+      side: BorderSide(
+        color: selected ? counselAccent : Colors.transparent,
+        width: 1.5,
+      ),
+    );
+    final portraitBackground = switch (persona) {
+      CounselPersona.ppiyagi => const Color(0xFFFFF5E5),
+      CounselPersona.mongle => const Color(0xFFF5EEFB),
+      CounselPersona.luvAndNot => Colors.transparent,
+    };
+
+    return Column(
+      children: [
+        Material(
+          color: selected ? counselPink : Colors.white,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Semantics(
+              selected: selected,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 84,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: portraitBackground,
+                        ),
+                        child: Image.asset(
+                          persona.portraitAsset,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                persona.displayName,
+                                style: const TextStyle(
+                                  color: counselInk,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                persona.style,
+                                style: TextStyle(
+                                  color: selected
+                                      ? counselAccent
+                                      : counselMuted,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            persona.description,
+                            style: const TextStyle(
+                              color: counselMuted,
+                              fontSize: 14,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      selected
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: selected ? counselAccent : counselMuted,
+                      size: 24,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
+        ),
+        SizedBox(
+          height: 5,
+          child: selected
+              ? null
+              : const Divider(
+                  height: 1,
+                  indent: 14,
+                  endIndent: 14,
+                  color: counselDivider,
+                ),
         ),
       ],
     );

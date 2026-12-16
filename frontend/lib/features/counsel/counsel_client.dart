@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:math';
+
+import 'counsel_persona.dart';
 
 const demoOpening = '친구와 주말 약속을 잡고 싶어요.';
 const demoAnswer = '토요일 오후가 좋아요.';
@@ -8,8 +11,29 @@ enum CounselTurnStatus { streaming, complete, incomplete }
 
 typedef CounselTurnUpdate = ({String text, CounselTurnStatus status});
 
+typedef CounselSession = ({String id, CounselPersona persona});
+
 class CounselClient {
   const CounselClient();
+
+  Future<CounselSession> createSession(CounselPersona persona) async {
+    // The app uses local sessions until it can supply a shared auth token.
+    final random = Random.secure();
+    final bytes = List.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final id = [
+      hex.substring(0, 8),
+      hex.substring(8, 12),
+      hex.substring(12, 16),
+      hex.substring(16, 20),
+      hex.substring(20),
+    ].join('-');
+    return (id: id, persona: persona);
+  }
 
   Stream<CounselTurnUpdate> sendTurn({
     required String text,
