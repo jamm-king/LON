@@ -1,0 +1,29 @@
+{
+  "tool": "ImageGen",
+  "images": [
+    {
+      "src": "artwork/duo-cloud.png",
+      "brief": "기존 러브와 낫이 하트 하나를 머리 위에 띄우고 분홍 구름 위에 나란히 서 있는 모습. 두 캐릭터의 색과 표정, 질감을 유지한 투명 배경 3D 일러스트."
+    },
+    {
+      "src": "artwork/ppiyagi-cloud.png",
+      "brief": "빨간 스카프와 하트 벼슬을 유지한 삐약이가 분홍 구름에 앉아 돋보기로 하트 말풍선을 살피는 모습. 투명 배경 3D 일러스트."
+    },
+    {
+      "src": "artwork/mongle-cloud.png",
+      "brief": "기존 몽글이가 하트로 봉한 편지를 안고 분홍 구름 위에 떠 있는 모습. 투명 배경 3D 일러스트."
+    },
+    {
+      "src": "artwork/example-cafe.png",
+      "brief": "오후 햇살이 드는 성수동 분위기의 가상 카페. 두 잔의 커피와 딸기 케이크를 담은 가로 사진."
+    },
+    {
+      "src": "artwork/example-bouquet.png",
+      "brief": "연분홍 튤립과 라넌큘러스를 크림색 종이로 감싸 리본을 묶은 작은 꽃다발. 창가에 놓은 제품 사진."
+    },
+    {
+      "src": "artwork/example-map.png",
+      "brief": "서울의 한 동네를 연상시키는 가상의 지도. 글자와 위치 표시는 제외하고 밝은색 도로와 건물, 녹지를 배치."
+    }
+  ]
+}

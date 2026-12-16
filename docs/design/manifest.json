@@ -1,0 +1,173 @@
+[
+  {
+    "id": "A1",
+    "title": "상담사 선택",
+    "routeName": "상담",
+    "caption": "세 팀의 대화 방식을 비교하고 판독 요약을 연결해요.",
+    "src": "screens/A1.png",
+    "href": "screens/A1.png",
+    "prompt": "상담 · 상담사 선택. 세 팀의 대화 방식을 비교하고 판독 요약을 연결해요."
+  },
+  {
+    "id": "A2",
+    "title": "AI 상담 대화",
+    "routeName": "상담",
+    "caption": "러브와 낫이 각자의 관점에서 답해요.",
+    "src": "screens/A2.png",
+    "href": "screens/A2.png",
+    "prompt": "상담 · AI 상담 대화. 러브와 낫이 각자의 관점에서 답해요."
+  },
+  {
+    "id": "D2",
+    "title": "추천 카드",
+    "routeName": "상담",
+    "caption": "상담 답변에서 장소와 선물로 이어져요.",
+    "src": "screens/D2.png",
+    "href": "screens/D2.png",
+    "prompt": "상담 · 추천 카드. 상담 답변에서 장소와 선물로 이어져요."
+  },
+  {
+    "id": "D3-place",
+    "title": "장소 상세",
+    "routeName": "추천",
+    "caption": "카페 사진과 위치를 함께 확인해요.",
+    "src": "screens/D3-place.png",
+    "href": "screens/D3-place.png",
+    "prompt": "추천 · 장소 상세. 카페 사진과 위치를 함께 확인해요."
+  },
+  {
+    "id": "D3-gift",
+    "title": "선물 상세",
+    "routeName": "추천",
+    "caption": "추천 선물을 보고 상품 페이지로 이동해요.",
+    "src": "screens/D3-gift.png",
+    "href": "screens/D3-gift.png",
+    "prompt": "추천 · 선물 상세. 추천 선물을 보고 상품 페이지로 이동해요."
+  },
+  {
+    "id": "B1",
+    "title": "판독 입력",
+    "routeName": "판독",
+    "caption": "판독 유형과 원본 파일을 확인해요.",
+    "src": "screens/B1.png",
+    "href": "screens/B1.png",
+    "prompt": "판독 · 판독 입력. 판독 유형과 원본 파일을 확인해요."
+  },
+  {
+    "id": "B2",
+    "title": "판독 진행",
+    "routeName": "판독",
+    "caption": "작업 단계를 확인하고 자료를 삭제할 수 있어요.",
+    "src": "screens/B2.png",
+    "href": "screens/B2.png",
+    "prompt": "판독 · 판독 진행. 작업 단계를 확인하고 자료를 삭제할 수 있어요."
+  },
+  {
+    "id": "B3-like",
+    "title": "호감도 결과",
+    "routeName": "판독",
+    "caption": "AI의 추정과 근거를 함께 읽어요.",
+    "src": "screens/B3-like.png",
+    "href": "screens/B3-like.png",
+    "prompt": "판독 · 호감도 결과. AI의 추정과 근거를 함께 읽어요."
+  },
+  {
+    "id": "B3-conflict",
+    "title": "다툼 결과",
+    "routeName": "판독",
+    "caption": "서로 다르게 이해한 부분을 확인해요.",
+    "src": "screens/B3-conflict.png",
+    "href": "screens/B3-conflict.png",
+    "prompt": "판독 · 다툼 결과. 서로 다르게 이해한 부분을 확인해요."
+  },
+  {
+    "id": "B2-error",
+    "title": "판독 실패",
+    "routeName": "판독",
+    "caption": "읽기 어려운 파일을 다시 선택해요.",
+    "src": "screens/B2-error.png",
+    "href": "screens/B2-error.png",
+    "prompt": "판독 · 판독 실패. 읽기 어려운 파일을 다시 선택해요."
+  },
+  {
+    "id": "B3-delete",
+    "title": "자료 삭제 확인",
+    "routeName": "판독",
+    "caption": "지워지는 자료와 연결된 상담에 미치는 영향을 확인해요.",
+    "src": "screens/B3-delete.png",
+    "href": "screens/B3-delete.png",
+    "prompt": "판독 · 자료 삭제 확인. 지워지는 자료와 연결된 상담에 미치는 영향을 확인해요."
+  },
+  {
+    "id": "D1",
+    "title": "매칭 목록",
+    "routeName": "메신저",
+    "caption": "대화가 가능한 상대를 찾아요.",
+    "src": "screens/D1.png",
+    "href": "screens/D1.png",
+    "prompt": "메신저 · 매칭 목록. 대화가 가능한 상대를 찾아요."
+  },
+  {
+    "id": "C4",
+    "title": "대화방",
+    "routeName": "메신저",
+    "caption": "상대와 실시간 대화를 나눠요.",
+    "src": "screens/C4.png",
+    "href": "screens/C4.png",
+    "prompt": "메신저 · 대화방. 상대와 실시간 대화를 나눠요."
+  },
+  {
+    "id": "C5",
+    "title": "AI 요청 확인",
+    "routeName": "메신저",
+    "caption": "전달할 메시지와 결과 공개 범위를 확인해요.",
+    "src": "screens/C5.png",
+    "href": "screens/C5.png",
+    "prompt": "메신저 · AI 요청 확인. 전달할 메시지와 결과 공개 범위를 확인해요."
+  },
+  {
+    "id": "C4-private",
+    "title": "개인 AI 답변",
+    "routeName": "메신저",
+    "caption": "나만 볼 수 있는 답변을 대화와 구분해요.",
+    "src": "screens/C4-private.png",
+    "href": "screens/C4-private.png",
+    "prompt": "메신저 · 개인 AI 답변. 나만 볼 수 있는 답변을 대화와 구분해요."
+  },
+  {
+    "id": "D1-empty",
+    "title": "매칭 전",
+    "routeName": "메신저",
+    "caption": "아직 대화할 상대가 없을 때 안내해요.",
+    "src": "screens/D1-empty.png",
+    "href": "screens/D1-empty.png",
+    "prompt": "메신저 · 매칭 전. 아직 대화할 상대가 없을 때 안내해요."
+  },
+  {
+    "id": "C2",
+    "title": "로그인",
+    "routeName": "계정",
+    "caption": "이메일과 비밀번호로 로그인해요.",
+    "src": "screens/C2.png",
+    "href": "screens/C2.png",
+    "prompt": "계정 · 로그인. 이메일과 비밀번호로 로그인해요."
+  },
+  {
+    "id": "C3",
+    "title": "회원가입",
+    "routeName": "계정",
+    "caption": "닉네임과 비밀번호 조건을 입력 중에 확인해요.",
+    "src": "screens/C3.png",
+    "href": "screens/C3.png",
+    "prompt": "계정 · 회원가입. 닉네임과 비밀번호 조건을 입력 중에 확인해요."
+  },
+  {
+    "id": "C1",
+    "title": "내 계정",
+    "routeName": "계정",
+    "caption": "계정 정보를 확인하고 로그아웃해요.",
+    "src": "screens/C1.png",
+    "href": "screens/C1.png",
+    "prompt": "계정 · 내 계정. 계정 정보를 확인하고 로그아웃해요."
+  }
+]

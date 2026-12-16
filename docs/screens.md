@@ -2,6 +2,8 @@
 
 [설계 목차](README.md) · [유스케이스](use-cases.md) · [API 계약](contracts.md) · [상태도](states.md)
 
+[화면 시안 19장](design/review-board.html) · [디자인 가이드와 화면별 이미지](design/README.md)
+
 기존 [HomeShell](../frontend/lib/main.dart)의 상담·판독·메신저 탭을 유지한다. 아래는 화면 배치와 동작 초안이다. 화면 ID는 위젯과 테스트에서 기능을 찾는 기준으로 사용한다.
 
 ## 화면 이동
