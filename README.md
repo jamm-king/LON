@@ -88,7 +88,21 @@ async def something(user: User = Depends(get_current_user)): ...
 
 ## 프론트엔드 실행
 
-플랫폼 폴더(android/ios)는 커밋하지 않은 상태라 처음 한 번 생성한다.
+### 웹
+
+Flutter 3.50.3 stable(Dart 3.14.3)과 Chrome에서 확인했다. `frontend/web/`의 플랫폼 파일은 저장소에 포함되어 있다.
+
+```bash
+cd frontend
+flutter pub get
+flutter run -d chrome
+```
+
+Windows에서 Edge를 사용하면 `flutter run -d edge`로 실행한다. W2A 상담 시연은 로컬 세션으로 동작하므로 백엔드와 로그인 없이 확인할 수 있다.
+
+### Android·iOS
+
+Android와 iOS 플랫폼 파일은 처음 실행할 때 생성한다.
 
 ```bash
 cd frontend
@@ -96,4 +110,4 @@ flutter create . --project-name lon_app --platforms android,ios
 flutter run
 ```
 
-에뮬레이터에서 로컬 API 주소: Android `http://10.0.2.2:8000`, iOS 시뮬레이터 `http://localhost:8000`.
+로컬 API에 연결할 때 Android 에뮬레이터는 `http://10.0.2.2:8000`, iOS 시뮬레이터는 `http://localhost:8000`을 사용한다.
