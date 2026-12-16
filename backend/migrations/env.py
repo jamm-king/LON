@@ -7,10 +7,10 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import app.models  # noqa: F401  users (C)
+import app.messenger.models  # noqa: F401  rooms, messages (C)
 from app.db import Base
 
-# 모듈 모델을 추가하면 아래처럼 import 해야 autogenerate 가 인식한다.
-# import app.messenger.models  # noqa: F401
+# 추가 모듈 모델을 만들면 아래에 import 를 추가해야 autogenerate 가 인식한다.
 
 config = context.config
 if config.config_file_name is not None:
