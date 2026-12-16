@@ -60,7 +60,9 @@ const DuoMotion = (() => {
                           [[1,-2],[1,0],[1,1],[1,0],[3,-1],[0,-1],[0,0],[2,-1]];
       function pose(body,eyes) {
         const output=makeCanvas(size,size), pen=output.getContext('2d');
-        const [dx,dy]=delta[clips.findIndex(c=>c.key+'-end'===body)] || [0,0];
+        // The in-between yawn was drawn from the final pose, so it shares its foot alignment.
+        const [dx,dy]=heart && body==='08-sleepy' ? [7,-5] :
+          delta[clips.findIndex(c=>c.key+'-end'===body)] || [0,0];
         pen.imageSmoothingQuality='high';
         pen.drawImage(images[body],size*dx/1254,size*dy/1254,size,size);
         if (!eyes) return output;
@@ -68,18 +70,35 @@ const DuoMotion = (() => {
         // Keep the original pupils and brows opaque. Feather only the surrounding clay.
         const patch=makeCanvas(size,size), m=patch.getContext('2d');
         const blink=eyes==='half' || eyes==='closed';
+        // Cover the resting pupil, even when the new lid sits higher.
         const regions=heart ?
-          [[.438,.389,.083,.075],[.666,.351,.082,.08]] :
+          [[.434,.420,.050,.065],[.674,.362,.042,.058]] :
           [[.357,.398,.09,.119],[.579,.392,.09,.122]];
         if (!blink) {
           if (heart) {
-            regions.push([.456,.333,.092,.099],[.661,.303,.083,.098]);
-            if (eyes==='07-surprise') regions.push([.455,.28,.09,.088],[.662,.252,.086,.077]);
+            regions.push([.423,.351,.114,.104],[.635,.303,.116,.103]);
+            if (eyes==='07-surprise') {
+              regions.push([.398,.254,.08,.065],[.654,.233,.08,.064],[.432,.381,.069,.078]);
+            }
+            // Cover raised cheeks as a unit, keeping the smile and hands out of the mask.
+            if (['01-joy','02-sad','03-flustered','08-sleepy'].includes(eyes)) {
+              regions.push([.429,.420,.084,.073]);
+            }
+            if (['01-joy','02-sad','08-sleepy'].includes(eyes)) regions.push([.35,.51,.111,.086]);
+            if (eyes==='05-flutter' || eyes==='06-cheer') {
+              regions.push([.649,.36,.05,.064]);
+            } else {
+              const cheekHeight = eyes==='01-joy' ? .063 : eyes==='02-sad' ? .101 : .083;
+              regions.push([.743,.431,.103,cheekHeight]);
+              if (eyes!=='01-joy') regions.push([.648,.381,.079,.073]);
+            }
           } else {
-            regions.push([.354,.315,.095,.091],[.598,.308,.091,.11]);
+            // The top corner of Not's smile is very close to the right eye.
+            if (eyes==='01-joy') regions[1]=[.588,.407,.055,.110];
+            regions.push([.354,.315,.095,.091],[.584,.32,.096,.108]);
           }
           if (['02-sad','03-flustered','04-thinking'].includes(eyes)) {
-            regions.push(heart ? [.572,.478,.084,.058] : [.474,.516,.07,.056]);
+            regions.push(heart ? [.561,.463,.072,.054] : [.474,.504,.060,.029]);
           }
         }
         for (const [x,y,rx,ry] of regions) {
@@ -112,7 +131,7 @@ const DuoMotion = (() => {
         ctx.translate(x+length*weight,floor-side*state.lift);
         ctx.rotate(rad);
         ctx.imageSmoothingQuality='high';
-        ctx.drawImage(cache.get(token),-length*(anchor+weight),-length*(heart?.893:.946),length,length);
+        ctx.drawImage(cache.get(token),-length*(anchor+weight),-length*(heart ? .893 : .946),length,length);
         ctx.restore();
       };
     }
