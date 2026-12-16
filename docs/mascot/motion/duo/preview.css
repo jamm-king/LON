@@ -1,0 +1,43 @@
+* { box-sizing:border-box }
+body { margin:0; background:#fffafb; color:#382431; font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; word-break:keep-all }
+main { max-width:930px; margin:auto; padding:clamp(16px,4vw,36px) 24px }
+header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px }
+header a { font-size:14px; color:#744575; text-underline-offset:4px }
+h1 { font-size:clamp(20px,4vw,30px); letter-spacing:-.045em; margin:0 }
+.brand { font:bold 20px Arial,sans-serif; letter-spacing:-.04em; margin:0 0 6px }
+.brand em { color:#e7456b; font:bold italic 24px Georgia,serif }
+.pair { border-radius:26px; padding:0 0 22px; background:linear-gradient(90deg,#ffe8ed 50%,#f1e7fa 50%) }
+[data-mode="luv"] .pair { background:#ffe8ed }
+[data-mode="not"] .pair { background:#f1e7fa }
+[data-title] { color:#ab2d54; font-weight:700 }
+[data-mode="both"] figure:last-child [data-title], [data-mode="not"] [data-title] { color:#754896 }
+.line { padding:0 8px; font-size:clamp(14px,2.3vw,18px); letter-spacing:-.02em }
+.caption { font-weight:700; color:#683856; font-size:clamp(16px,2.35vw,20px) }
+.caption.sr-only { font-size:inherit }
+.viz-row { display:flex; align-items:center; flex-wrap:wrap; gap:9px }
+.views { justify-content:flex-start }
+button,select { font:inherit; font-size:15px; font-weight:650; cursor:pointer; border:1px solid #ead6e1; background:#fff; color:inherit; min-height:44px; border-radius:13px; padding:9px 16px }
+select { padding-right:9px }
+button:disabled,select:disabled { opacity:.65 }
+button:hover,select:hover { border-color:#b05386 }
+:focus-visible { outline:3px solid #9e3167; outline-offset:3px }
+button[aria-pressed=true] { background:#fbeaf3; color:#912450; border-color:#cf4274 }
+.views button[aria-pressed=true], .btn-primary { background:#452942; color:#fff; border-color:transparent }
+.btn-primary { min-width:102px }
+.timeline { padding-inline:4px; color:#755570; font-size:14px }
+input[type=range] { cursor:pointer; margin:0; height:30px; accent-color:#be366b }
+[data-faces] { display:grid; grid-template-columns:repeat(8,1fr) }
+[data-faces] button { padding:6px 1px 10px; display:grid; justify-items:center; gap:4px }
+[data-faces] canvas { width:100%; max-width:86px; aspect-ratio:1.44; display:block }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(max-width:680px) {
+  main { padding:18px 12px }
+  [data-faces] { grid-template-columns:repeat(4,1fr) }
+  [data-faces] canvas { max-width:65px }
+  .pair { border-radius:20px; padding-bottom:12px }
+  header { margin-bottom:15px }
+  header a { font-size:12px }
+  button,select { font-size:14px; padding-inline:10px }
+  .btn-primary { min-width:84px }
+  .viz-row { gap:6px }
+}

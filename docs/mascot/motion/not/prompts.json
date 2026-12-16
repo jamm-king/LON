@@ -1,0 +1,80 @@
+{
+  "generation": "ImageGen",
+  "transparent_background": true,
+  "reference": "../../lineup/assets/not.png",
+  "frames": [
+    {
+      "file": "frames/neutral.png",
+      "title": "낫 · 경청",
+      "source": "../../lineup/assets/not.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Change only the specified facial expression and gesture. A still listening pose. Keep Not's original plain vertical oval eyes. Relax the higher eyebrow a little so both characteristic chocolate brows are gently attentive. A very small closed, nearly flat friendly smile. Let both little lavender paws relax lower in front of the body, one on each side, not touching, away from the chin. No blush. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/half.png",
+      "title": "낫 · 눈 반쯤 감기",
+      "source": "frames/neutral.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Change only the specified facial expression and gesture. Blink halfway. Change ONLY the two eyes, cover the upper half of each brown oval with a lilac eyelid, a semicircle of chocolate shows at the bottom. Keep the same two brown brows, little smile and both paws completely still. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/closed.png",
+      "title": "낫 · 눈 감기",
+      "source": "frames/neutral.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Change only the specified facial expression and gesture. Blink closed. Change ONLY the two eyes into slim chocolate shallow U curves, lowest at the center, small, calm and fully shut. No pupils or eyelashes. Keep the original two chocolate eyebrows, closed mouth and both resting paws completely still. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/01-joy.png",
+      "title": "낫 · 기쁨",
+      "source": "../../expressions/not/01-joy.png",
+      "prompt": "Use case: identity-preserve. Image 1 is the exact edit target. Create one slightly EARLIER animation pose of the same character Not. Make a minimal local edit only. Soften this full laugh to a small warm half smile, with a mouth about half as wide and one third as tall, just parted with a sliver of pink tongue. The two happy arched eyes are slightly less curved and the two brows relaxed. Lock both paws on their current sides with exactly their existing orientation. Keep the low horizontal mitten on the viewer's LEFT exactly where it is resting across the belly. Only lower the raised mitten BELOW THE TIP OF THE SPEECH BUBBLE on the viewer's RIGHT very slightly (about 6 percent of the canvas height, center at x=70%, y=60%). This mitten remains higher than the other one, pointing diagonally up toward the upper right corner. Do not swap the paws or mirror the image. Keep every other pixel as close as possible to Image 1, including the exact pale lilac rounded square speech bubble, single tip at upper RIGHT, two chocolate eyebrows, dark brown eyes, lavender mitten paws, two lilac feet, tactile matte micro-grain and soft lighting. Keep the exact pose registration, camera, framing, proportions and scale. One isolated full character only, 1:1 square, true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/02-sad.png",
+      "title": "낫 · 슬픔",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/02-sad.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. Concern just before tearing up. Inner ends of the distinctive eyebrows gently tipping upwards, eyes slightly drooping. No tears yet. Tiny mouth starts to downturn. Both hands sliding toward each other low in front of the belly, still a small gap. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/03-flustered.png",
+      "title": "낫 · 당황",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/03-flustered.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. Uneasy asymmetrical look toward viewer RIGHT, left brow just starting to turn up and other a little raised. Tiny hesitant almost wavy mouth, no sweat yet. Viewer RIGHT mitten lifted partway from its resting position toward temple, still at cheek level. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/04-thinking.png",
+      "title": "낫 · 고민",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/04-thinking.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. Considering an idea. Brows tilting slightly toward center, gaze starting to shift sideways, mouth a small level line. Viewer LEFT paw starting to lift toward the chin but not touching it, other paw sliding horizontally inward below it, not yet crossed. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/05-flutter.png",
+      "title": "낫 · 설렘",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/05-flutter.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. A little shy. Both brows slightly lifted. Small round white glints start to appear in both dark chocolate eyes, no hearts yet. Very faint blush. Tiny gentle smile. Both paws coming together just below chin but still slightly apart. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/06-cheer.png",
+      "title": "낫 · 응원",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/06-cheer.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. A restrained wink beginning, viewer RIGHT eye partly shut and the left still open. Brows start to angle in a supportive, determined look. Smile just opening. Viewer LEFT mitten extending sideways and lifting to chest level before going higher. Other paw stays low. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/07-surprise.png",
+      "title": "낫 · 놀람",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/07-surprise.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. Small intake of breath, both brows beginning to rise, both chocolate oval eyes just a little rounder, tiny open dot of a mouth. Both paws coming up a short way in front of tummy toward cheeks, still below them. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    },
+    {
+      "file": "frames/08-sleepy.png",
+      "title": "낫 · 졸림",
+      "source": "frames/neutral.png",
+      "target": "../../expressions/not/08-sleepy.png",
+      "prompt": "Use case: identity-preserve. A single animation pose for Not. Image 1 is the exact edit target. Image 2 shows the FINAL expression for direction only. Make ONE true IN-BETWEEN drawing about halfway between images 1 and 2, not yet the final pose. Change only the specified facial expression and gesture. Not is getting drowsy before a yawn. Heavy lowered eyebrows, eyes three quarters shut with thin brown slivers still visible, tiny small opening at mouth. Hands starting to lift toward cheeks. Remain upright with just a hint of the final tilt. Preserve Not's exact pale lilac rounded square speech bubble, exactly one subtle triangular tip on upper RIGHT, TWO expressive dark brown eyebrows, chocolate eyes and tiny mouth, lavender mitten paws and two lilac stubby feet. Keep the original tactile matte micro-grain and soft light from upper left. Top of tail at y=7%, bottom of feet at y=94%. No accessories. Keep everything else fixed, same character, framing, proportions, scale, feet registration, camera and materials as Image 1. Exactly ONE full-body isolated original character centered in a 1:1 square with true clean transparent alpha, zero background outside the silhouette. No cast shadow, no white border, no text, no motion lines, no additional limbs, no fingers, no sheet."
+    }
+  ]
+}
