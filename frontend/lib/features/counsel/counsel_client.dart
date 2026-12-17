@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'counsel_demo.dart';
 import 'counsel_persona.dart';
 
-const demoOpening = '친구와 주말 약속을 잡고 싶어요.';
-const demoAnswer = '토요일 오후가 좋아요.';
-const demoInterruptedOpening = '친구와 약속 장소를 정하고 싶어요.';
+export 'counsel_demo.dart' show demoOpening, demoAnswer, demoInterruptedOpening;
 
 enum CounselTurnStatus { streaming, complete, incomplete }
 
@@ -22,9 +21,8 @@ class CounselClient {
     final bytes = List.generate(16, (_) => random.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final hex =
+        bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final id = [
       hex.substring(0, 8),
       hex.substring(8, 12),
@@ -43,12 +41,10 @@ class CounselClient {
   }
 
   Stream<List<int>> _demoStream(String text, String turnId) async* {
-    final deltas = switch (text) {
-      demoOpening => ['어떤 시간대에 ', '만나고 싶으세요?'],
-      demoAnswer => ['토요일 오후에 만나자고 제안하고, ', '친구에게 편한 시간도 물어보세요.'],
-      demoInterruptedOpening => ['서로 가기 편한 곳을 ', '먼저 확인해 보세요. 다음으로 '],
-      _ => throw ArgumentError.value(text, 'text', '등록되지 않은 합성 입력'),
-    };
+    final deltas = demoTurns[text]?.deltas;
+    if (deltas == null) {
+      throw ArgumentError.value(text, 'text', '등록되지 않은 합성 입력');
+    }
 
     for (final delta in deltas) {
       await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -81,9 +77,8 @@ Stream<CounselTurnUpdate> readCounselTurn(
         final colon = line.indexOf(':');
         final field = colon == -1 ? line : line.substring(0, colon);
         final rawValue = colon == -1 ? '' : line.substring(colon + 1);
-        final value = rawValue.startsWith(' ')
-            ? rawValue.substring(1)
-            : rawValue;
+        final value =
+            rawValue.startsWith(' ') ? rawValue.substring(1) : rawValue;
         if (field == 'event') event = value;
         if (field == 'data') data.add(value);
         continue;

@@ -13,4 +13,20 @@ enum CounselPersona {
   String get cloudAsset => 'assets/counsel/$id.png';
 
   String get portraitAsset => 'assets/counsel/$id-portrait.png';
+
+  List<CounselCharacter> get characters => switch (this) {
+        ppiyagi => const [CounselCharacter.ppiyagi],
+        mongle => const [CounselCharacter.mongle],
+        luvAndNot => const [CounselCharacter.luv, CounselCharacter.not],
+      };
+}
+
+enum CounselCharacter {
+  ppiyagi('삐약이'),
+  mongle('몽글이'),
+  luv('러브'),
+  not('낫');
+
+  const CounselCharacter(this.displayName);
+  final String displayName;
 }

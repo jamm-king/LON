@@ -3,8 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'counsel_client.dart';
+import 'counsel_demo.dart' show counselExamples, demoTurns;
+import 'counsel_expression.dart';
 import 'counsel_persona.dart';
+import 'counsel_portrait.dart';
 import 'counsel_style.dart';
+
+class _Turn {
+  _Turn(this.prompt, this.speaker, this.reply)
+      : expression = CounselExpression.forReply(reply);
+
+  final String prompt;
+  final CounselCharacter speaker;
+  final CounselTurnUpdate reply;
+  final CounselExpression expression;
+}
 
 class CounselConversationScreen extends StatefulWidget {
   const CounselConversationScreen({
@@ -22,19 +35,21 @@ class CounselConversationScreen extends StatefulWidget {
 }
 
 class _CounselConversationScreenState extends State<CounselConversationScreen> {
-  final _turns = <({String prompt, CounselTurnUpdate reply})>[];
+  final _turns = <_Turn>[];
   final _scroll = ScrollController();
   StreamSubscription<CounselTurnUpdate>? _subscription;
   int _nextTurn = 0;
 
   void _send(String prompt) {
     final index = _turns.length;
+    final persona = widget.session.persona;
+    final speaker = persona == CounselPersona.luvAndNot
+        ? demoTurns[prompt]!.speaker
+        : persona.characters.single;
     final turnId = '${widget.session.id}-${++_nextTurn}';
     setState(() {
-      _turns.add((
-        prompt: prompt,
-        reply: (text: '', status: CounselTurnStatus.streaming),
-      ));
+      _turns.add(_Turn(
+          prompt, speaker, (text: '', status: CounselTurnStatus.streaming)));
     });
     _showLatest();
 
@@ -42,7 +57,7 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
       (reply) {
         if (!mounted) return;
         final nearEnd = _scroll.hasClients && _scroll.position.extentAfter < 24;
-        setState(() => _turns[index] = (prompt: prompt, reply: reply));
+        setState(() => _turns[index] = _Turn(prompt, speaker, reply));
         if (nearEnd) _showLatest();
       },
     );
@@ -76,23 +91,22 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _ConversationHeader(persona: persona),
+                _ConversationHeader(
+                  persona: persona,
+                  expression: lastTurn?.expression ?? CounselExpression.neutral,
+                ),
                 Expanded(
-                  child: ListView.separated(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-                    itemCount: _turns.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 22),
-                    itemBuilder: (context, index) {
-                      final turn = _turns[index];
-                      return _TurnMessages(
-                        persona: persona,
-                        prompt: turn.prompt,
-                        reply: turn.reply,
-                      );
-                    },
-                  ),
+                  child: _turns.isEmpty
+                      ? _ExamplePrompts(onSend: _send)
+                      : ListView.separated(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+                          itemCount: _turns.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 22),
+                          itemBuilder: (context, index) =>
+                              _TurnMessages(_turns[index]),
+                        ),
                 ),
                 _ConversationComposer(
                   lastPrompt: lastTurn?.prompt,
@@ -110,9 +124,10 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
 }
 
 class _ConversationHeader extends StatelessWidget {
-  const _ConversationHeader({required this.persona});
+  const _ConversationHeader({required this.persona, required this.expression});
 
   final CounselPersona persona;
+  final CounselExpression expression;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +139,13 @@ class _ConversationHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                const BackButton(color: counselInk),
+                BackButton(
+                  color: counselInk,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    visualDensity: VisualDensity.standard,
+                  ),
+                ),
                 Expanded(
                   child: Wrap(
                     alignment: WrapAlignment.center,
@@ -163,12 +184,12 @@ class _ConversationHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                Image.asset(
-                  persona.portraitAsset,
-                  width: 58,
-                  height: 48,
-                  excludeFromSemantics: true,
-                ),
+                for (final character in persona.characters)
+                  CounselPortrait(
+                    character: character,
+                    expression: expression,
+                    size: persona == CounselPersona.luvAndNot ? 40 : 48,
+                  ),
               ],
             ),
             const SizedBox(height: 10),
@@ -200,6 +221,59 @@ class _ConversationHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ExamplePrompts extends StatelessWidget {
+  const _ExamplePrompts({required this.onSend});
+
+  final ValueChanged<String> onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+      children: [
+        const Text(
+          '상담 예시',
+          style: TextStyle(
+            color: counselInk,
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          '상황을 고르면 준비된 답변과 상담사의 표정을 볼 수 있어요.',
+          style: TextStyle(color: counselMuted, fontSize: 14, height: 1.5),
+        ),
+        const SizedBox(height: 10),
+        for (final prompt in counselExamples.keys)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: OutlinedButton(
+              onPressed: () => onSend(prompt),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: counselInk,
+                side: const BorderSide(color: counselDivider),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                minimumSize: const Size(48, 48),
+                visualDensity: VisualDensity.standard,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: Text(prompt)),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right_rounded, color: counselAccent),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -245,6 +319,10 @@ class _ConversationComposer extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => onSend(demoInterruptedOpening),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    visualDensity: VisualDensity.standard,
+                  ),
                   child: const Text('스트림 중단 시연'),
                 ),
               ),
@@ -298,26 +376,24 @@ class _ConversationComposer extends StatelessWidget {
 }
 
 class _TurnMessages extends StatelessWidget {
-  const _TurnMessages({
-    required this.persona,
-    required this.prompt,
-    required this.reply,
-  });
+  const _TurnMessages(this.turn);
 
-  final CounselPersona persona;
-  final String prompt;
-  final CounselTurnUpdate reply;
+  final _Turn turn;
 
   @override
   Widget build(BuildContext context) {
+    final reply = turn.reply;
     final status = switch (reply.status) {
       CounselTurnStatus.streaming => '응답 수신 중',
       CounselTurnStatus.complete => '완료',
       CounselTurnStatus.incomplete => '미완료',
     };
-    final replyColor = persona == CounselPersona.mongle
-        ? const Color(0xFFF5EEFB)
-        : counselPink;
+    final replyColor = switch (turn.speaker) {
+      CounselCharacter.mongle ||
+      CounselCharacter.not =>
+        const Color(0xFFF5EEFB),
+      CounselCharacter.ppiyagi || CounselCharacter.luv => counselPink,
+    };
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         children: [
@@ -343,7 +419,7 @@ class _TurnMessages extends StatelessWidget {
                     vertical: 11,
                   ),
                   child: Text(
-                    prompt,
+                    turn.prompt,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,
@@ -364,11 +440,10 @@ class _TurnMessages extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: replyColor,
                 ),
-                child: Image.asset(
-                  persona.portraitAsset,
-                  width: 44,
-                  height: 44,
-                  excludeFromSemantics: true,
+                child: CounselPortrait(
+                  character: turn.speaker,
+                  expression: turn.expression,
+                  size: 48,
                 ),
               ),
               const SizedBox(width: 8),
@@ -377,7 +452,9 @@ class _TurnMessages extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      persona.displayName,
+                      turn.speaker.displayName,
+                      semanticsLabel:
+                          '${turn.speaker.displayName}, ${turn.expression.label} 표정',
                       style: const TextStyle(
                         color: counselInk,
                         fontSize: 14,
@@ -419,8 +496,7 @@ class _TurnMessages extends StatelessWidget {
                               child: Text(
                                 status,
                                 style: TextStyle(
-                                  color:
-                                      reply.status ==
+                                  color: reply.status ==
                                           CounselTurnStatus.incomplete
                                       ? counselAccent
                                       : counselMuted,
