@@ -62,6 +62,9 @@ class AnalysisUnavailable implements Exception {
   const AnalysisUnavailable();
 }
 
+/// 상담 예시(counsel_demo.dart)가 성수 약속 텍스트 판독으로 알아보는 ID.
+const promiseDemoAnalysisId = '71074d69-e394-4d93-8342-de108d2b5455';
+
 typedef AnalysisTicket = ({String id, AnalysisStatus status});
 
 /// 판독 API 클라이언트.
@@ -109,7 +112,7 @@ class DemoAnalysisBackend {
     if (!_knownSamples.contains(sample)) {
       throw const AnalysisUploadError('UNSUPPORTED_FILE');
     }
-    final id = _uuid();
+    final id = sample == 'promise_pc.txt' ? promiseDemoAnalysisId : _uuid();
     _jobs[id] = (kind: kind, sample: sample);
     _polls[id] = 0;
     return {'id': id, 'status': 'queued'};

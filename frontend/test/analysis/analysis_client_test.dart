@@ -39,6 +39,7 @@ Future<void> main() async {
   check('접수 응답은 queued', ticket.status == AnalysisStatus.queued, ticket);
   check('ID 는 UUID 모양', RegExp(r'^[0-9a-f-]{36}$').hasMatch(ticket.id),
       ticket.id);
+  check('성수 약속 텍스트는 상담 예시 ID', ticket.id == promiseDemoAnalysisId, ticket.id);
   final polls = [
     for (var i = 0; i < 3; i++) (await client.fetch(ticket.id)).status.name
   ];
