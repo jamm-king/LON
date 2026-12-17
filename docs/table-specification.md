@@ -99,6 +99,7 @@ B 담당 · 판독 결과 · B-05~06, INT-02
 | second_share | smallint | - | 예 | - | 두 번째 화자의 과실 비율 |
 | stats | jsonb | - | 아니요 | {} | 화자별 발화 수 등 집계 |
 | hints | jsonb | - | 아니요 | [] | 추천 키워드 배열 |
+| clues | jsonb | - | 아니요 | [] | B3 근거 목록 (title, detail, 다툼은 speaker 0·1). [판독 상세](analysis.md) |
 | created_at | timestamptz | - | 아니요 | now() | 결과 확정 시각 |
 
 - CHECK로 점수만 있거나 두 비율만 있는 경우를 허용한다. 각 비율은 0~100의 정수이며 합은 100이다. NULL 검사를 명시한다. stats는 객체, hints는 배열이다.

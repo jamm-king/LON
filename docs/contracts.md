@@ -30,10 +30,10 @@ B의 내부 함수 `get_summary(actor_id, analysis_id)`는 소유권과 완료 �
 ```
 
 ```json
-{"id":"b1","status":"ready","report":{"kind":"dispute","explanation":"약속 시간을 서로 다르게 이해했다.","shares":[45,55]},"hints":[{"kind":"gift","keyword":"화해 꽃다발"}]}
+{"id":"b1","status":"ready","report":{"kind":"dispute","explanation":"약속 시간을 서로 다르게 이해했다.","shares":[45,55],"clues":[{"title":"첫 번째 화자","detail":"시간을 다시 확인하지 않았어요.","speaker":0}],"stats":{"message_count":6}},"hints":[{"kind":"gift","keyword":"화해 꽃다발"}]}
 ```
 
-shares는 두 화자의 등장 순서이며 합계는 100이다. interest는 shares 대신 score를 쓴다. 척도 확정 전에는 예시 수치를 실제 결과로 해석하지 않는다. 근거 부족 시 status는 failed, code는 INSUFFICIENT_DATA로 두고 점수는 생략한다.
+shares는 두 화자의 등장 순서이며 합계는 100이다. interest는 shares 대신 score를 쓴다. 척도 확정 전에는 예시 수치를 실제 결과로 해석하지 않는다. 근거 부족 시 status는 failed, code는 INSUFFICIENT_DATA로 두고 점수는 생략한다. clues와 stats는 B3 화면용 선택 필드다. 실패 code와 검색 함수 `search_conversation`은 [판독 상세](analysis.md)에 있다.
 
 ## A → Flutter → D
 

@@ -64,6 +64,7 @@ erDiagram
         smallint second_share
         jsonb stats
         jsonb hints
+        jsonb clues
         timestamptz created_at
     }
 ```
