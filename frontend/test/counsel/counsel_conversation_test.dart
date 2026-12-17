@@ -31,7 +31,7 @@ Future<void> _open(
       ),
       home: CounselConversationScreen(
         client: const CounselClient(),
-        session: (id: 'test-session', persona: persona),
+        session: (id: 'test-session', persona: persona, analysis: null),
       ),
     ),
   );

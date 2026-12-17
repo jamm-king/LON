@@ -86,9 +86,12 @@ Future<void> main() async {
   }
   print('PASS 각 상담사 선택에서 고유한 로컬 세션 생성');
 
+  final session = await client.createSession(CounselPersona.luvAndNot);
   expectUpdates(
     '합성 첫 입력에서 추가 질문 확정',
-    await client.sendTurn(text: demoOpening, turnId: 'a1').toList(),
+    await client
+        .sendTurn(session: session, text: demoOpening, turnId: 'a1')
+        .toList(),
     [
       partial,
       (text: fullText, status: CounselTurnStatus.streaming),
@@ -97,7 +100,9 @@ Future<void> main() async {
   );
   expectUpdates(
     '합성 답변에서 조언 확정',
-    await client.sendTurn(text: demoAnswer, turnId: 'a2').toList(),
+    await client
+        .sendTurn(session: session, text: demoAnswer, turnId: 'a2')
+        .toList(),
     const [
       (text: '토요일 오후에 만나자고 제안하고, ', status: CounselTurnStatus.streaming),
       (
@@ -112,7 +117,9 @@ Future<void> main() async {
   );
   expectUpdates(
     '합성 중단 시연에서 받은 텍스트 미완료 표시',
-    await client.sendTurn(text: demoInterruptedOpening, turnId: 'a3').toList(),
+    await client
+        .sendTurn(session: session, text: demoInterruptedOpening, turnId: 'a3')
+        .toList(),
     const [
       (text: '서로 가기 편한 곳을 ', status: CounselTurnStatus.streaming),
       (

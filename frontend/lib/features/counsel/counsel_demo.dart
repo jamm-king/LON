@@ -3,12 +3,32 @@ import 'counsel_persona.dart';
 const demoOpening = '친구와 주말 약속을 잡고 싶어요.';
 const demoAnswer = '토요일 오후가 좋아요.';
 const demoInterruptedOpening = '친구와 약속 장소를 정하고 싶어요.';
+const demoSummaryPrompt = '판독 요약을 다시 보여 주세요.';
+
+// W1B promise_* fixture, docs/analysis.md §6 on dev/b-analysis.
+// The W2A demo ID is shared with the local FastAPI session service.
+typedef CounselAnalysis = ({String analysisId, String summary});
+const CounselAnalysis demoAnalysis = (
+  analysisId: '71074d69-e394-4d93-8342-de108d2b5455',
+  summary: '상대와 나의 1:1 대화(메시지 4개). 주요 발화: 상대 "이번 주 토요일에 성수에서 볼래?", '
+      '상대 "오후 2시에 성수역 3번 출구 어때?".',
+);
 
 // The current SSE contract has one reply per turn and no speaker field.
 // Only the local two-character demo needs a scripted speaker.
 typedef _DemoReply = ({CounselCharacter speaker, List<String> deltas});
 
-const demoTurns = <String, _DemoReply>{
+_DemoReply? demoReplyFor(String prompt, CounselAnalysis? analysis) {
+  if (prompt == demoSummaryPrompt && analysis != null) {
+    return (
+      speaker: CounselCharacter.not,
+      deltas: ['함께 살펴볼까요? ', analysis.summary],
+    );
+  }
+  return _demoTurns[prompt];
+}
+
+const _demoTurns = <String, _DemoReply>{
   demoOpening: (
     speaker: CounselCharacter.not,
     deltas: ['어떤 시간대에 ', '만나고 싶으세요?'],

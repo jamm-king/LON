@@ -6,6 +6,12 @@ import pytest
 
 TURNS_URL = "/v1/sessions/3dceaf4a-aa05-4e6b-bbdc-b76a65824317/turns"
 SESSIONS_URL = "/v1/sessions"
+PROMISE_ID = "71074d69-e394-4d93-8342-de108d2b5455"
+PROMISE_SUMMARY = (
+    '상대와 나의 1:1 대화(메시지 4개). 주요 발화: 상대 "이번 주 토요일에 성수에서 볼래?", '
+    '상대 "오후 2시에 성수역 3번 출구 어때?".'
+)
+SUMMARY_TURN = {"text": "판독 요약을 다시 보여 주세요.", "turn_id": "summary-1"}
 
 
 def read_events(response):
@@ -136,21 +142,87 @@ async def test_created_session_is_private(client, users, login_as):
     assert_error(turn, 404, "SESSION_NOT_FOUND")
 
 
-async def test_create_session_requires_authentication(client):
-    response = await client.post(SESSIONS_URL, json={"persona_id": "mongle"})
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"persona_id": "mongle"},
+        {"persona_id": "mongle", "analysis_id": PROMISE_ID},
+    ],
+)
+async def test_create_session_requires_authentication(client, body):
+    response = await client.post(SESSIONS_URL, json=body)
     assert_error(response, 401, "UNAUTHENTICATED")
 
 
-@pytest.mark.parametrize("body", [{}, {"persona_id": "unknown"}])
-async def test_create_session_rejects_unknown_or_missing_persona(client, users, login_as, body):
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"persona_id": "unknown"},
+        {"persona_id": "mongle", "analysis_id": "not-a-uuid"},
+        {"persona_id": "mongle", "analysis_id": PROMISE_ID, "summary": "임의 요약"},
+        {"persona_id": "mongle", "analysis_id": PROMISE_ID, "actor_id": 8},
+    ],
+)
+async def test_create_session_rejects_invalid_input(client, users, login_as, body):
     login_as(users[7])
     assert_error(await client.post(SESSIONS_URL, json=body), 422, "INVALID_INPUT")
 
 
-async def test_create_session_with_analysis_reports_unavailable(client, users, login_as):
+async def test_create_session_with_unknown_analysis_reports_unavailable(client, users, login_as):
     login_as(users[7])
     response = await client.post(
         SESSIONS_URL,
         json={"persona_id": "mongle", "analysis_id": "53f86732-5b6d-4e31-a40a-a0c87187b27b"},
     )
     assert_error(response, 503, "ANALYSIS_UNAVAILABLE")
+
+
+@pytest.mark.parametrize("persona_id", ["ppiyagi", "mongle", "luv-and-not"])
+async def test_summary_is_available_only_on_the_linked_session(
+    client, users, login_as, persona_id
+):
+    login_as(users[7])
+    linked = await client.post(
+        SESSIONS_URL, json={"persona_id": persona_id, "analysis_id": PROMISE_ID}
+    )
+    assert linked.status_code == 201
+    assert set(linked.json()) == {"id"}
+    linked_url = f"{SESSIONS_URL}/{linked.json()['id']}/turns"
+
+    plain = await client.post(SESSIONS_URL, json={"persona_id": persona_id})
+    assert plain.status_code == 201
+    plain_url = f"{SESSIONS_URL}/{plain.json()['id']}/turns"
+    assert plain_url != linked_url
+
+    assert read_events(await client.post(linked_url, json=SUMMARY_TURN)) == [
+        ("delta", {"turn_id": "summary-1", "text": "함께 살펴볼까요? "}),
+        ("delta", {"turn_id": "summary-1", "text": PROMISE_SUMMARY}),
+        ("done", {"turn_id": "summary-1", "hints": []}),
+    ]
+    for url in (plain_url, TURNS_URL):
+        assert_error(await client.post(url, json=SUMMARY_TURN), 422, "INVALID_INPUT")
+
+    login_as(users[8])
+    assert_error(await client.post(linked_url, json=SUMMARY_TURN), 404, "SESSION_NOT_FOUND")
+
+
+async def test_linked_session_keeps_regular_and_interrupted_turns(client, users, login_as):
+    login_as(users[8])
+    linked = await client.post(
+        SESSIONS_URL, json={"persona_id": "mongle", "analysis_id": PROMISE_ID}
+    )
+    assert linked.status_code == 201
+    linked_url = f"{SESSIONS_URL}/{linked.json()['id']}/turns"
+    prompts = (
+        "친구와 주말 약속을 잡고 싶어요.",
+        "토요일 오후가 좋아요.",
+        "친구와 약속 장소를 정하고 싶어요.",
+    )
+    for i, text in enumerate(prompts):
+        body = {"text": text, "turn_id": f"turn-{i}"}
+        expected = read_events(await client.post(TURNS_URL, json=body))
+        assert read_events(await client.post(linked_url, json=body)) == expected
+
+    injected = {**SUMMARY_TURN, "summary": "임의 요약"}
+    assert_error(await client.post(linked_url, json=injected), 422, "INVALID_INPUT")

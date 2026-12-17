@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'counsel_client.dart';
-import 'counsel_demo.dart' show counselExamples, demoTurns;
+import 'counsel_demo.dart'
+    show counselExamples, demoReplyFor, demoSummaryPrompt;
 import 'counsel_expression.dart';
 import 'counsel_persona.dart';
 import 'counsel_portrait.dart';
@@ -41,10 +42,12 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   int _nextTurn = 0;
 
   void _send(String prompt) {
+    final demo = demoReplyFor(prompt, widget.session.analysis);
+    if (demo == null) return;
     final index = _turns.length;
     final persona = widget.session.persona;
     final speaker = persona == CounselPersona.luvAndNot
-        ? demoTurns[prompt]!.speaker
+        ? demo.speaker
         : persona.characters.single;
     final turnId = '${widget.session.id}-${++_nextTurn}';
     setState(() {
@@ -53,7 +56,9 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
     });
     _showLatest();
 
-    _subscription = widget.client.sendTurn(text: prompt, turnId: turnId).listen(
+    _subscription = widget.client
+        .sendTurn(session: widget.session, text: prompt, turnId: turnId)
+        .listen(
       (reply) {
         if (!mounted) return;
         final nearEnd = _scroll.hasClients && _scroll.position.extentAfter < 24;
@@ -82,6 +87,7 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   Widget build(BuildContext context) {
     final lastTurn = _turns.isEmpty ? null : _turns.last;
     final persona = widget.session.persona;
+    final linked = widget.session.analysis != null;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -93,11 +99,12 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
               children: [
                 _ConversationHeader(
                   persona: persona,
+                  linked: linked,
                   expression: lastTurn?.expression ?? CounselExpression.neutral,
                 ),
                 Expanded(
                   child: _turns.isEmpty
-                      ? _ExamplePrompts(onSend: _send)
+                      ? _ExamplePrompts(onSend: _send, linked: linked)
                       : ListView.separated(
                           controller: _scroll,
                           padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
@@ -124,10 +131,12 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
 }
 
 class _ConversationHeader extends StatelessWidget {
-  const _ConversationHeader({required this.persona, required this.expression});
+  const _ConversationHeader(
+      {required this.persona, required this.expression, required this.linked});
 
   final CounselPersona persona;
   final CounselExpression expression;
+  final bool linked;
 
   @override
   Widget build(BuildContext context) {
@@ -198,17 +207,19 @@ class _ConversationHeader extends StatelessWidget {
                 color: const Color(0xFFFFF6F8),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 child: Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 6,
                   children: [
-                    Icon(Icons.link_off, size: 17, color: counselMuted),
+                    Icon(linked ? Icons.link : Icons.link_off,
+                        size: 17, color: linked ? counselAccent : counselMuted),
                     Text(
-                      '판독 요약 없이 상담 중',
-                      style: TextStyle(
+                      linked ? '연결한 판독 요약 사용 중' : '판독 요약 없이 상담 중',
+                      style: const TextStyle(
                         color: counselMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -226,9 +237,10 @@ class _ConversationHeader extends StatelessWidget {
 }
 
 class _ExamplePrompts extends StatelessWidget {
-  const _ExamplePrompts({required this.onSend});
+  const _ExamplePrompts({required this.onSend, required this.linked});
 
   final ValueChanged<String> onSend;
+  final bool linked;
 
   @override
   Widget build(BuildContext context) {
@@ -249,12 +261,17 @@ class _ExamplePrompts extends StatelessWidget {
           style: TextStyle(color: counselMuted, fontSize: 14, height: 1.5),
         ),
         const SizedBox(height: 10),
-        for (final prompt in counselExamples.keys)
+        for (final prompt in [
+          if (linked) demoSummaryPrompt,
+          ...counselExamples.keys
+        ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: OutlinedButton(
               onPressed: () => onSend(prompt),
               style: OutlinedButton.styleFrom(
+                backgroundColor:
+                    prompt == demoSummaryPrompt ? counselPink : null,
                 foregroundColor: counselInk,
                 side: const BorderSide(color: counselDivider),
                 shape: RoundedRectangleBorder(

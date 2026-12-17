@@ -10,13 +10,27 @@ enum CounselTurnStatus { streaming, complete, incomplete }
 
 typedef CounselTurnUpdate = ({String text, CounselTurnStatus status});
 
-typedef CounselSession = ({String id, CounselPersona persona});
+typedef CounselSession = ({
+  String id,
+  CounselPersona persona,
+  CounselAnalysis? analysis,
+});
+
+class CounselAnalysisUnavailable implements Exception {
+  const CounselAnalysisUnavailable();
+}
 
 class CounselClient {
   const CounselClient();
 
-  Future<CounselSession> createSession(CounselPersona persona) async {
+  Future<CounselSession> createSession(
+    CounselPersona persona, {
+    String? analysisId,
+  }) async {
     // The app uses local sessions until it can supply a shared auth token.
+    if (analysisId != null && analysisId != demoAnalysis.analysisId) {
+      throw const CounselAnalysisUnavailable();
+    }
     final random = Random.secure();
     final bytes = List.generate(16, (_) => random.nextInt(256));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -30,18 +44,30 @@ class CounselClient {
       hex.substring(16, 20),
       hex.substring(20),
     ].join('-');
-    return (id: id, persona: persona);
+    return (
+      id: id,
+      persona: persona,
+      analysis: analysisId == null ? null : demoAnalysis,
+    );
   }
 
   Stream<CounselTurnUpdate> sendTurn({
+    required CounselSession session,
     required String text,
     required String turnId,
   }) {
-    return readCounselTurn(_demoStream(text, turnId), turnId: turnId);
+    return readCounselTurn(
+      _demoStream(text, turnId, session.analysis),
+      turnId: turnId,
+    );
   }
 
-  Stream<List<int>> _demoStream(String text, String turnId) async* {
-    final deltas = demoTurns[text]?.deltas;
+  Stream<List<int>> _demoStream(
+    String text,
+    String turnId,
+    CounselAnalysis? analysis,
+  ) async* {
+    final deltas = demoReplyFor(text, analysis)?.deltas;
     if (deltas == null) {
       throw ArgumentError.value(text, 'text', '등록되지 않은 합성 입력');
     }

@@ -6,30 +6,50 @@ from .schemas import PersonaId, TurnDelta, TurnDone
 
 DEMO_SESSION_ID = "3dceaf4a-aa05-4e6b-bbdc-b76a65824317"
 
+# W2A shares only the W1B synthetic fixture. W4A will use B's get_summary.
+DEMO_ANALYSIS_ID = UUID("71074d69-e394-4d93-8342-de108d2b5455")
+DEMO_SUMMARY = (
+    '상대와 나의 1:1 대화(메시지 4개). 주요 발화: 상대 "이번 주 토요일에 성수에서 볼래?", '
+    '상대 "오후 2시에 성수역 3번 출구 어때?".'
+)
+
+
+class AnalysisUnavailable(Exception):
+    pass
+
+
+class SessionNotFound(Exception):
+    pass
+
 
 @dataclass(frozen=True)
 class CounselSession:
     id: UUID
     actor_id: int
     persona_id: PersonaId
+    analysis_id: UUID | None
+    summary: str | None
 
 
 # W2A keeps session metadata in this process until the W3A storage work.
 _sessions: dict[str, CounselSession] = {}
 
 
-def create_session(actor_id: int, persona_id: PersonaId) -> CounselSession:
-    session = CounselSession(id=uuid4(), actor_id=actor_id, persona_id=persona_id)
+def create_session(
+    actor_id: int, persona_id: PersonaId, analysis_id: UUID | None = None
+) -> CounselSession:
+    if analysis_id is not None and analysis_id != DEMO_ANALYSIS_ID:
+        raise AnalysisUnavailable
+
+    session = CounselSession(
+        id=uuid4(),
+        actor_id=actor_id,
+        persona_id=persona_id,
+        analysis_id=analysis_id,
+        summary=DEMO_SUMMARY if analysis_id is not None else None,
+    )
     _sessions[str(session.id)] = session
     return session
-
-
-def can_open_session(actor_id: int, session_id: str) -> bool:
-    if session_id == DEMO_SESSION_ID:
-        return True
-
-    session = _sessions.get(session_id)
-    return session is not None and session.actor_id == actor_id
 
 
 @dataclass(frozen=True)
@@ -50,6 +70,17 @@ DEMO_TURNS = {
         interrupted=True,
     ),
 }
+
+
+def resolve_turn(actor_id: int, session_id: str, text: str) -> DemoTurn | None:
+    if session_id != DEMO_SESSION_ID:
+        session = _sessions.get(session_id)
+        if session is None or session.actor_id != actor_id:
+            raise SessionNotFound
+        if text == "판독 요약을 다시 보여 주세요." and session.summary is not None:
+            return DemoTurn(("함께 살펴볼까요? ", session.summary))
+
+    return DEMO_TURNS.get(text)
 
 
 async def stream_turn(turn_id: str, turn: DemoTurn) -> AsyncIterator[str]:
