@@ -75,4 +75,57 @@ void main() {
       expect(find.text('약속 시간을 정해 보세요.'), findsOneWidget);
     }, () => server);
   });
+
+  for (final interruption in ['error', 'EOF']) {
+    testWidgets('$interruption 중단 후 같은 ID로 재생하고 기존 말풍선을 교체한다', (tester) async {
+      final requests = <String>[];
+      final server = MockClient.streaming((request, stream) async {
+        final body = await stream.bytesToString();
+        if (request.url.path == '/v1/sessions') {
+          expect(jsonDecode(body)['analysis_id'], 'server-id');
+          return http.StreamedResponse(
+              Stream.value(utf8.encode('{"id":"linked"}')), 201);
+        }
+        expect(request.url.path, '/v1/sessions/linked/turns');
+        requests.add(body);
+        final id = jsonDecode(body)['turn_id'];
+        final frames = [
+          'event: delta\ndata: {"turn_id":"$id","text":"토요일 "}',
+          if (requests.length == 1 && interruption == 'error')
+            'event: error\ndata: {}',
+          if (requests.length > 1) ...[
+            'event: delta\ndata: {"turn_id":"$id","text":"오후에 만나요."}',
+            'event: done\ndata: {"turn_id":"$id","hints":[]}',
+          ],
+        ];
+        final chunks = Stream.fromIterable(frames)
+            .map((frame) => utf8.encode('$frame\n\n'));
+        return http.StreamedResponse(chunks, 200);
+      });
+      await http.runWithClient(() async {
+        const client = CounselClient(token: 'test');
+        final session = await client.createSession(CounselPersona.mongle,
+            analysisId: 'server-id');
+        expect(session.analysis?.analysisId, 'server-id');
+        await tester.pumpWidget(MaterialApp(
+            home: CounselConversationScreen(client: client, session: session)));
+        await tester.enterText(find.byType(TextField), '언제 볼까요?');
+        await tester.tap(find.byTooltip('보내기'));
+        await tester.pumpAndSettle();
+        // Allow the HTTP byte stream to close outside the widget frame clock.
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+        expect(find.text('미완료'), findsOneWidget);
+        expect(find.text('토요일 '), findsOneWidget);
+        await tester.tap(find.text('답변 다시 받기'));
+        await tester.pumpAndSettle();
+        expect(requests, hasLength(2));
+        expect(requests.first, requests.last);
+        expect(find.text('언제 볼까요?'), findsOneWidget);
+        expect(find.text('토요일 오후에 만나요.'), findsOneWidget);
+        expect(find.text('미완료'), findsNothing);
+        expect(find.text('완료'), findsOneWidget);
+      }, () => server);
+    });
+  }
 }

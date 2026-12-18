@@ -130,6 +130,8 @@ class AnalysisWorker:
 
 def default_worker(repo: AnalysisRepository | None = None) -> AnalysisWorker:
     """설정대로 만든 작업자."""
+    from app.counsel.store import detach_counsel
+
     if repo is None:
         from app.db import SessionLocal
 
@@ -140,6 +142,7 @@ def default_worker(repo: AnalysisRepository | None = None) -> AnalysisWorker:
         model=default_model(),
         embedder=default_embedder(),
         capture_reader=default_capture_reader(),
+        detach_counsel=detach_counsel,
     )
 
 

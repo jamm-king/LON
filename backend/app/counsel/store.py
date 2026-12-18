@@ -3,8 +3,9 @@ import json
 import os
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
+from app.analysis.models import Analysis
 from app.db import SessionLocal, redis
 
 from .graph import Exchange
@@ -21,7 +22,34 @@ class CounselError(Exception):
 
 async def save_session(session: CounselSession) -> None:
     async with SessionLocal.begin() as db:
+        if session.analysis_id:
+            # Serialize the link with B's deleting transition. A cleanup that
+            # has already scanned the sessions must never miss a new link.
+            status = await db.scalar(select(Analysis.status).where(
+                Analysis.id == session.analysis_id, Analysis.owner_id == session.owner_id,
+            ).with_for_update(read=True))
+            if status != "ready":
+                raise CounselError(404, "ANALYSIS_NOT_FOUND")
         db.add(session)
+
+
+async def detach_counsel(owner_id: int, analysis_id: UUID) -> None:
+    linked = (
+        CounselSession.owner_id == owner_id,
+        CounselSession.analysis_id == analysis_id,
+    )
+    async with SessionLocal.begin() as db:
+        ids = list(await db.scalars(
+            update(CounselSession).where(*linked).values(invalidated_at=func.now())
+            .returning(CounselSession.id)
+        ))
+    if not ids:
+        return
+    for sid in ids:
+        checkpoint = Checkpoint(owner_id, sid)
+        await redis.delete(checkpoint.key, checkpoint.lock)
+    async with SessionLocal.begin() as db:
+        await db.execute(update(CounselSession).where(*linked).values(analysis_id=None))
 
 
 async def load_session(owner: int, session_id: UUID) -> CounselSession | None:

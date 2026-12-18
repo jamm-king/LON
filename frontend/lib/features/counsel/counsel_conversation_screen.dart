@@ -42,32 +42,47 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   int _nextTurn = 0;
   final _input = TextEditingController();
 
-  void _send(String prompt) {
+  void _send(String prompt, {bool retry = false}) {
     if (prompt.trim().isEmpty ||
         (_turns.isNotEmpty &&
             _turns.last.reply.status == CounselTurnStatus.streaming)) return;
     final demo = demoReplyFor(prompt, widget.session.analysis);
     if (!widget.client.connected && demo == null) return;
-    _input.clear();
-    final index = _turns.length;
+    if (!retry) _input.clear();
+    final index = retry ? _turns.length - 1 : _turns.length;
     final persona = widget.session.persona;
     final speaker = persona == CounselPersona.luvAndNot
         ? (demo?.speaker ?? CounselCharacter.luv)
         : persona.characters.single;
-    final turnId = '${widget.session.id}-${++_nextTurn}';
+    if (!retry) _nextTurn++;
+    final turnId = '${widget.session.id}-$_nextTurn';
+    final previous = retry ? _turns.last.reply.text : '';
     setState(() {
-      _turns.add(_Turn(
-          prompt, speaker, (text: '', status: CounselTurnStatus.streaming)));
+      final pending = _Turn(prompt, speaker,
+          (text: previous, status: CounselTurnStatus.streaming));
+      if (retry) {
+        _turns[index] = pending;
+      } else {
+        _turns.add(pending);
+      }
     });
     _showLatest();
 
     _subscription = widget.client
-        .sendTurn(session: widget.session, text: prompt, turnId: turnId)
+        .sendTurn(
+            session: widget.session, text: prompt, turnId: turnId, retry: retry)
         .listen(
       (reply) {
         if (!mounted) return;
         final nearEnd = _scroll.hasClients && _scroll.position.extentAfter < 24;
-        setState(() => _turns[index] = _Turn(prompt, speaker, reply));
+        // SSE replay starts at byte zero. Keep the longer partial reply until
+        // the new stream catches up, then replace the same bubble.
+        final keepPartial = retry &&
+            reply.status != CounselTurnStatus.complete &&
+            previous.startsWith(reply.text);
+        final update =
+            keepPartial ? (text: previous, status: reply.status) : reply;
+        setState(() => _turns[index] = _Turn(prompt, speaker, update));
         if (nearEnd) _showLatest();
       },
     );
@@ -130,7 +145,15 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
                                   persona == CounselPersona.luvAndNot),
                         ),
                 ),
-                if (widget.client.connected)
+                if (lastTurn?.reply.status == CounselTurnStatus.incomplete)
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => _send(lastTurn!.prompt, retry: true),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('답변 다시 받기'),
+                    ),
+                  )
+                else if (widget.client.connected)
                   _ServerComposer(
                     controller: _input,
                     streaming:

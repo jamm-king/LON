@@ -21,14 +21,14 @@ class _CounselScreenState extends State<CounselScreen> {
   CounselPersona _selected = CounselPersona.luvAndNot;
   late String? _analysisId = widget.analysisId;
   bool _starting = false;
-  bool _startFailed = false;
+  String? _startError;
 
   @override
   void didUpdateWidget(CounselScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.analysisId != oldWidget.analysisId) {
       _analysisId = widget.analysisId;
-      _startFailed = false;
+      _startError = null;
     }
   }
 
@@ -46,7 +46,7 @@ class _CounselScreenState extends State<CounselScreen> {
     }
     setState(() {
       _analysisId = linking ? demoAnalysis.analysisId : null;
-      _startFailed = false;
+      _startError = null;
     });
   }
 
@@ -59,19 +59,16 @@ class _CounselScreenState extends State<CounselScreen> {
     if (_starting) return;
     setState(() {
       _starting = true;
-      _startFailed = false;
+      _startError = null;
     });
 
     try {
       final analysisId = _analysisId;
       var client = widget.client;
       if (CounselClient.api.isNotEmpty && !client.connected) {
-        final credentials = await showDialog<(String, String)>(
-          context: context,
-          builder: (_) => const _LoginDialog(),
-        );
-        if (!mounted || credentials == null) return;
-        client = await CounselClient.login(credentials.$1, credentials.$2);
+        final signedIn = await signInForSession(context);
+        if (!mounted || signedIn == null) return;
+        client = signedIn;
       }
       final session =
           await client.createSession(_selected, analysisId: analysisId);
@@ -84,8 +81,15 @@ class _CounselScreenState extends State<CounselScreen> {
           ),
         ),
       );
+    } on CounselAnalysisUnavailable catch (error) {
+      _startError = switch (error.code) {
+        'ANALYSIS_NOT_READY' => '판독이 완료된 후 다시 시도해 주세요.',
+        'ANALYSIS_NOT_FOUND' => '판독을 찾을 수 없어요. 연결을 해제해 주세요.',
+        'UNAUTHENTICATED' => '로그인이 만료됐어요. 다시 로그인해 주세요.',
+        _ => '판독 요약을 불러오지 못했어요. 다시 시도해 주세요.',
+      };
     } on Exception {
-      _startFailed = true;
+      _startError = '상담을 시작하지 못했어요. 로그인 정보를 확인해 주세요.';
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -95,7 +99,10 @@ class _CounselScreenState extends State<CounselScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final linked = _analysisId != null;
-    final unavailable = linked && _analysisId != demoAnalysis.analysisId;
+    final unavailable = !widget.client.connected &&
+        CounselClient.api.isEmpty &&
+        linked &&
+        _analysisId != demoAnalysis.analysisId;
     final (icon, status) = switch (_analysisId) {
       null => (Icons.link_off, '연결된 판독 요약 없음'),
       _ when unavailable => (Icons.info_outline, '이 판독 요약을 불러올 수 없어요.'),
@@ -110,6 +117,9 @@ class _CounselScreenState extends State<CounselScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 16),
               children: [
+                if (Navigator.canPop(context))
+                  const Align(
+                      alignment: Alignment.centerLeft, child: BackButton()),
                 _PersonaIntro(persona: _selected),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -169,13 +179,13 @@ class _CounselScreenState extends State<CounselScreen> {
                       ],
                     ),
                   ),
-                  if (_startFailed)
+                  if (_startError != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
-                          '상담을 시작하지 못했어요. 다시 시도해 주세요.',
+                          _startError!,
                           style: TextStyle(color: theme.colorScheme.error),
                         ),
                       ),
@@ -488,6 +498,15 @@ class _PersonaOption extends StatelessWidget {
   }
 }
 
+Future<CounselClient?> signInForSession(BuildContext context) async {
+  final credentials = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => const _LoginDialog(),
+  );
+  if (credentials == null) return null;
+  return CounselClient.login(credentials.$1, credentials.$2);
+}
+
 class _LoginDialog extends StatefulWidget {
   const _LoginDialog();
 
@@ -501,7 +520,7 @@ class _LoginDialogState extends State<_LoginDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('상담 서버 로그인'),
+        title: const Text('로그인'),
         content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(

@@ -70,3 +70,24 @@ D의 `get_chat_pair(actor_id, match_id)`는 참여자이며 can_chat이 참일 �
 - message는 발신자에게 저장 확인 역할도 한다. 중복 send에는 기존 message를 발신자에게만 돌려준다. 저장 후 Redis로 방에 배포한다. 순번 공백, 재접속, 주기적 동기화 시 HTTP 이력으로 보충하고 방과 seq로 중복을 제거한다.
 - C는 확인된 요청에 한해 현재 방의 지정 메시지만 읽는다. counsel은 A의 `advise(actor_id, messages)`, dispute는 B의 `judge(actor_id, messages)`로 전달한다. 두 함수는 표시용 텍스트를 반환한다. 원본 파일 업로드와 별개 경로다.
 - 제안 기본값은 요청자에게만 결과를 전달하는 방식이다. 공개 채널에 게시하지 않는다. 오류는 `{"type":"error","request_id":"q1","code":"AI_UNAVAILABLE"}`로 응답한다. 만료된 연결은 4401, 권한이 사라진 연결은 4403으로 닫는다.
+
+## 메신저 상담 함수 W4A
+
+C는 사용자 확인과 방 참여 권한 검사를 마친 뒤 현재 방에서 선택한 메시지만 순서대로 읽는다. 취소한 요청에는 함수를 호출하지 않는다. 메시지는 `sender_id`와 `text`를 가진 객체 또는 딕셔너리다. `room_id`가 있으면 모든 항목의 방이 같아야 한다.
+
+```python
+from app.counsel.public import advise
+from app.counsel.store import CounselError
+
+try:
+    text = await advise(actor_id=7, messages=[
+        {"room_id": room_id, "sender_id": 8, "text": "토요일에 만날까?"},
+    ])
+except CounselError as exc:
+    # 빈 목록, 잘못된 메시지, 여러 방이 섞인 경우 422 INVALID_INPUT
+    await send_private_error(request_id, exc.code)
+else:
+    await send_private_result(request_id, text)
+```
+
+위 전송 함수는 C의 요청자 전용 응답 처리를 나타낸다. `advise`는 표시용 문자열을 반환하며 상담 세션과 채팅 이력을 변경하지 않는다. WebSocket 요청 라우팅과 개인 응답 전달은 W5C 범위다.

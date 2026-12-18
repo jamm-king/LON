@@ -1,11 +1,15 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
+import '../counsel/counsel_client.dart';
+import '../counsel/counsel_screen.dart';
 import 'analysis_client.dart';
 import 'analysis_delete_sheet.dart';
 import 'analysis_models.dart';
 import 'analysis_progress_screen.dart';
 import 'analysis_style.dart';
 import 'analysis_text.dart';
+import 'server_analysis_client.dart';
 
 /// 판독 결과에서 상담을 시작할 때 부른다 (analysis_id 전달, INT-01).
 typedef StartCounsel = void Function(BuildContext context, String analysisId);
@@ -16,7 +20,7 @@ class AnalysisScreen extends StatefulWidget {
 
   final AnalysisClient? client;
 
-  /// 비어 있으면 B3 에서 상담 연결 준비 중 안내를 띄운다.
+  /// 별도 이동 처리가 없으면 판독에 사용한 계정으로 상담사 선택 화면을 연다.
   final StartCounsel? onStartCounsel;
 
   @override
@@ -27,10 +31,46 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   late final AnalysisClient _client = widget.client ?? AnalysisClient();
   AnalysisKind _kind = AnalysisKind.interest;
   AnalysisFile? _file;
+  XFile? _upload;
+  bool get _server => widget.client == null && CounselClient.api.isNotEmpty;
   bool _submitting = false;
   String? _error;
 
   Future<void> _pick({required bool images}) async {
+    if (_server) {
+      const text = XTypeGroup(
+          label: '카카오톡 대화',
+          extensions: ['txt'],
+          uniformTypeIdentifiers: ['public.plain-text']);
+      const image = XTypeGroup(
+          label: '대화 캡처',
+          extensions: ['png', 'jpg', 'jpeg', 'webp'],
+          uniformTypeIdentifiers: ['public.image']);
+      try {
+        final file =
+            await openFile(acceptedTypeGroups: [images ? image : text]);
+        if (file == null) return;
+        final size = await file.length();
+        if (!mounted) return;
+        if (size == 0 || size > 10 * 1024 * 1024) {
+          setState(() => _error =
+              uploadErrorText(size == 0 ? 'EMPTY_FILE' : 'FILE_TOO_LARGE'));
+          return;
+        }
+        setState(() {
+          _upload = file;
+          _file = AnalysisFile(
+              name: file.name,
+              description: '${(size / 1024).ceil()} KB',
+              isImage: images,
+              sampleKey: '');
+          _error = null;
+        });
+      } on Exception {
+        if (mounted) setState(() => _error = '파일을 열지 못했어요. 다시 선택해 주세요.');
+      }
+      return;
+    }
     final picked = await showModalBottomSheet<AnalysisFile>(
       context: context,
       showDragHandle: true,
@@ -52,20 +92,43 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       _error = null;
     });
     try {
-      final ticket = await _client.submit(_kind, file);
+      AnalysisResults client = _client;
+      final signedIn = _server ? await signInForSession(context) : null;
+      if (!mounted || (_server && signedIn == null)) return;
+      final AnalysisTicket ticket;
+      if (signedIn != null) {
+        final server = ServerAnalysisClient(CounselClient.api, signedIn.token!);
+        client = server;
+        ticket = await server.upload(_kind, _upload!);
+      } else {
+        ticket = await _client.submit(_kind, file);
+      }
       if (!mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (context) => AnalysisProgressScreen(
-            client: _client,
+            client: client,
             analysisId: ticket.id,
             kind: _kind,
             file: file,
-            onStartCounsel: widget.onStartCounsel,
+            onStartCounsel: widget.onStartCounsel ??
+                (context, id) {
+                  Navigator.of(context).push<void>(MaterialPageRoute(
+                    builder: (_) => CounselScreen(
+                      client: signedIn ?? const CounselClient(),
+                      analysisId: id,
+                    ),
+                  ));
+                },
           ),
         ),
       );
-      if (mounted) setState(() => _file = null);
+      if (mounted) {
+        setState(() {
+          _file = null;
+          _upload = null;
+        });
+      }
     } on AnalysisUploadError catch (error) {
       if (mounted) setState(() => _error = uploadErrorText(error.code));
     } on Object {
@@ -127,7 +190,10 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                       file: file,
                       onClear: _submitting
                           ? null
-                          : () => setState(() => _file = null),
+                          : () => setState(() {
+                                _file = null;
+                                _upload = null;
+                              }),
                     )
                   else
                     const _EmptyFile(),
@@ -447,7 +513,7 @@ class _PickButton extends StatelessWidget {
   }
 }
 
-/// 합성 자료 고르기. 실제 파일 선택기는 공통 패키지 합의 뒤 바꾼다.
+/// 서버 주소 없이 실행할 때 사용하는 합성 자료 선택기.
 class _SamplePicker extends StatelessWidget {
   const _SamplePicker({required this.images});
 

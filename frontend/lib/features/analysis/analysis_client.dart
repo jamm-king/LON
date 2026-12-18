@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'analysis_models.dart';
 
-/// 앱에서 고른 자료. 지금은 W1B 합성 자료만 고를 수 있다.
+/// 판독 화면에서 표시하는 자료 정보. sampleKey는 로컬 시연에서만 사용한다.
 class AnalysisFile {
   const AnalysisFile({
     required this.name,
@@ -67,9 +67,13 @@ const promiseDemoAnalysisId = '71074d69-e394-4d93-8342-de108d2b5455';
 
 typedef AnalysisTicket = ({String id, AnalysisStatus status});
 
-/// 판독 API 클라이언트.
-/// shortcut: 공통 앱 클라이언트(C)가 생기기 전까지 서버와 같은 JSON 을 돌려주는 합성 응답을 쓴다.
-class AnalysisClient {
+abstract interface class AnalysisResults {
+  Future<AnalysisView> fetch(String id);
+  Future<void> delete(String id);
+}
+
+/// 서버 주소 없이 실행하는 로컬 판독 시연.
+class AnalysisClient implements AnalysisResults {
   AnalysisClient({
     DemoAnalysisBackend? backend,
     this.latency = const Duration(milliseconds: 450),
