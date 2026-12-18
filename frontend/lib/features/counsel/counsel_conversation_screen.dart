@@ -40,14 +40,19 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   final _scroll = ScrollController();
   StreamSubscription<CounselTurnUpdate>? _subscription;
   int _nextTurn = 0;
+  final _input = TextEditingController();
 
   void _send(String prompt) {
+    if (prompt.trim().isEmpty ||
+        (_turns.isNotEmpty &&
+            _turns.last.reply.status == CounselTurnStatus.streaming)) return;
     final demo = demoReplyFor(prompt, widget.session.analysis);
-    if (demo == null) return;
+    if (!widget.client.connected && demo == null) return;
+    _input.clear();
     final index = _turns.length;
     final persona = widget.session.persona;
     final speaker = persona == CounselPersona.luvAndNot
-        ? demo.speaker
+        ? (demo?.speaker ?? CounselCharacter.luv)
         : persona.characters.single;
     final turnId = '${widget.session.id}-${++_nextTurn}';
     setState(() {
@@ -79,6 +84,7 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -104,24 +110,104 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
                 ),
                 Expanded(
                   child: _turns.isEmpty
-                      ? _ExamplePrompts(onSend: _send, linked: linked)
+                      ? widget.client.connected
+                          ? Center(
+                              child: linked
+                                  ? OutlinedButton(
+                                      onPressed: () => _send(demoSummaryPrompt),
+                                      child: const Text(demoSummaryPrompt))
+                                  : const Text('어떤 고민이 있으세요?'))
+                          : _ExamplePrompts(onSend: _send, linked: linked)
                       : ListView.separated(
                           controller: _scroll,
                           padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
                           itemCount: _turns.length,
                           separatorBuilder: (context, index) =>
                               const SizedBox(height: 22),
-                          itemBuilder: (context, index) =>
-                              _TurnMessages(_turns[index]),
+                          itemBuilder: (context, index) => _TurnMessages(
+                              _turns[index],
+                              duo: widget.client.connected &&
+                                  persona == CounselPersona.luvAndNot),
                         ),
                 ),
-                _ConversationComposer(
-                  lastPrompt: lastTurn?.prompt,
-                  status: lastTurn?.reply.status,
-                  onSend: _send,
-                  onReset: () => setState(_turns.clear),
-                ),
+                if (widget.client.connected)
+                  _ServerComposer(
+                    controller: _input,
+                    streaming:
+                        lastTurn?.reply.status == CounselTurnStatus.streaming,
+                    onSend: _send,
+                  )
+                else
+                  _ConversationComposer(
+                    lastPrompt: lastTurn?.prompt,
+                    status: lastTurn?.reply.status,
+                    onSend: _send,
+                    onReset: () => setState(_turns.clear),
+                  ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ServerComposer extends StatelessWidget {
+  const _ServerComposer({
+    required this.controller,
+    required this.streaming,
+    required this.onSend,
+  });
+
+  final TextEditingController controller;
+  final bool streaming;
+  final ValueChanged<String> onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: counselDivider)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+        child: TextField(
+          controller: controller,
+          maxLength: 4000,
+          maxLines: 3,
+          minLines: 1,
+          textInputAction: TextInputAction.send,
+          onSubmitted: (text) => onSend(text.trim()),
+          style: const TextStyle(fontSize: 15, color: counselInk),
+          decoration: InputDecoration(
+            hintText: '고민을 이야기해 주세요',
+            hintStyle: const TextStyle(color: counselMuted, fontSize: 14),
+            counterText: '',
+            filled: true,
+            fillColor: const Color(0xFFF8F5F7),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(26),
+              borderSide: BorderSide.none,
+            ),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.only(right: 2),
+              child: IconButton(
+                tooltip: '보내기',
+                padding: const EdgeInsets.all(5),
+                constraints:
+                    const BoxConstraints.tightFor(width: 48, height: 48),
+                onPressed:
+                    streaming ? null : () => onSend(controller.text.trim()),
+                icon: CircleAvatar(
+                  radius: 19,
+                  backgroundColor: streaming ? counselMuted : counselAccent,
+                  child: const Icon(Icons.arrow_upward_rounded,
+                      color: Colors.white),
+                ),
+              ),
             ),
           ),
         ),
@@ -393,24 +479,19 @@ class _ConversationComposer extends StatelessWidget {
 }
 
 class _TurnMessages extends StatelessWidget {
-  const _TurnMessages(this.turn);
+  const _TurnMessages(this.turn, {required this.duo});
+
+  final bool duo;
 
   final _Turn turn;
 
   @override
   Widget build(BuildContext context) {
     final reply = turn.reply;
-    final status = switch (reply.status) {
-      CounselTurnStatus.streaming => '응답 수신 중',
-      CounselTurnStatus.complete => '완료',
-      CounselTurnStatus.incomplete => '미완료',
-    };
-    final replyColor = switch (turn.speaker) {
-      CounselCharacter.mongle ||
-      CounselCharacter.not =>
-        const Color(0xFFF5EEFB),
-      CounselCharacter.ppiyagi || CounselCharacter.luv => counselPink,
-    };
+    // The duo model returns an empathy paragraph followed by practical advice.
+    final split = duo && turn.speaker == CounselCharacter.luv
+        ? reply.text.indexOf('\n\n')
+        : -1;
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         children: [
@@ -448,91 +529,132 @@ class _TurnMessages extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
+          const SizedBox(height: 18),
+          if (split < 0)
+            _ReplyBubble(turn.speaker, reply)
+          else ...[
+            _ReplyBubble(
+                CounselCharacter.luv,
+                (
+                  text: reply.text.substring(0, split),
+                  status: CounselTurnStatus.complete,
+                ),
+                showStatus: false),
+            const SizedBox(height: 18),
+            _ReplyBubble(CounselCharacter.not, (
+              text: reply.text.substring(split + 2),
+              status: reply.status,
+            )),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReplyBubble extends StatelessWidget {
+  const _ReplyBubble(this.speaker, this.reply, {this.showStatus = true});
+
+  final CounselCharacter speaker;
+  final CounselTurnUpdate reply;
+  final bool showStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final expression = CounselExpression.forReply(reply);
+    final status = switch (reply.status) {
+      CounselTurnStatus.streaming => '응답 수신 중',
+      CounselTurnStatus.complete => '완료',
+      CounselTurnStatus.incomplete => '미완료',
+    };
+    final replyColor = switch (speaker) {
+      CounselCharacter.mongle ||
+      CounselCharacter.not =>
+        const Color(0xFFF5EEFB),
+      CounselCharacter.ppiyagi || CounselCharacter.luv => counselPink,
+    };
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: replyColor,
+          ),
+          child: CounselPortrait(
+            character: speaker,
+            expression: expression,
+            size: 43,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: replyColor,
-                ),
-                child: CounselPortrait(
-                  character: turn.speaker,
-                  expression: turn.expression,
-                  size: 48,
+              Text(
+                speaker.displayName,
+                semanticsLabel:
+                    '${speaker.displayName}, ${expression.label} 표정',
+                style: const TextStyle(
+                  color: counselInk,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      turn.speaker.displayName,
-                      semanticsLabel:
-                          '${turn.speaker.displayName}, ${turn.expression.label} 표정',
-                      style: const TextStyle(
-                        color: counselInk,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: replyColor,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(6),
-                          topRight: Radius.circular(20),
-                          bottomLeft: Radius.circular(20),
-                          bottomRight: Radius.circular(20),
+              const SizedBox(height: 5),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: replyColor,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(6),
+                    topRight: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (reply.text.isNotEmpty) ...[
+                        Text(
+                          reply.text,
+                          style: const TextStyle(
+                            color: counselInk,
+                            fontSize: 15,
+                            height: 1.6,
+                          ),
                         ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (reply.text.isNotEmpty) ...[
-                              Text(
-                                reply.text,
-                                style: const TextStyle(
-                                  color: counselInk,
-                                  fontSize: 15,
-                                  height: 1.6,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                            ],
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                status,
-                                style: TextStyle(
-                                  color: reply.status ==
-                                          CounselTurnStatus.incomplete
+                        if (showStatus) const SizedBox(height: 4),
+                      ],
+                      if (showStatus)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            status,
+                            style: TextStyle(
+                              color:
+                                  reply.status == CounselTurnStatus.incomplete
                                       ? counselAccent
                                       : counselMuted,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

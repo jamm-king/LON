@@ -64,13 +64,22 @@ class _CounselScreenState extends State<CounselScreen> {
 
     try {
       final analysisId = _analysisId;
+      var client = widget.client;
+      if (CounselClient.api.isNotEmpty && !client.connected) {
+        final credentials = await showDialog<(String, String)>(
+          context: context,
+          builder: (_) => const _LoginDialog(),
+        );
+        if (!mounted || credentials == null) return;
+        client = await CounselClient.login(credentials.$1, credentials.$2);
+      }
       final session =
-          await widget.client.createSession(_selected, analysisId: analysisId);
+          await client.createSession(_selected, analysisId: analysisId);
       if (!mounted || _analysisId != analysisId) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (context) => CounselConversationScreen(
-            client: widget.client,
+            client: client,
             session: session,
           ),
         ),
@@ -477,4 +486,39 @@ class _PersonaOption extends StatelessWidget {
       ],
     );
   }
+}
+
+class _LoginDialog extends StatefulWidget {
+  const _LoginDialog();
+
+  @override
+  State<_LoginDialog> createState() => _LoginDialogState();
+}
+
+class _LoginDialogState extends State<_LoginDialog> {
+  String email = '';
+  String password = '';
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('상담 서버 로그인'),
+        content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: '이메일'),
+              onChanged: (value) => email = value),
+          TextField(
+              obscureText: true,
+              decoration: const InputDecoration(labelText: '비밀번호'),
+              onChanged: (value) => password = value),
+        ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: const Text('취소')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, (email, password)),
+              child: const Text('로그인')),
+        ],
+      );
 }

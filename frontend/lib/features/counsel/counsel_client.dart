@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:http/http.dart' as http;
+
 import 'counsel_demo.dart';
 import 'counsel_persona.dart';
 
@@ -21,15 +23,54 @@ class CounselAnalysisUnavailable implements Exception {
 }
 
 class CounselClient {
-  const CounselClient();
+  const CounselClient({this.token});
+
+  static const api = String.fromEnvironment('COUNSEL_API_URL');
+  final String? token;
+  bool get connected => token != null;
+
+  static Future<CounselClient> login(String email, String password) async {
+    final response = await http
+        .post(
+          Uri.parse('$api/auth/login'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email.trim(), 'password': password}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) throw const FormatException('Login failed');
+    return CounselClient(
+        token: jsonDecode(response.body)['access_token'] as String);
+  }
+
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      };
 
   Future<CounselSession> createSession(
     CounselPersona persona, {
     String? analysisId,
   }) async {
-    // The app uses local sessions until it can supply a shared auth token.
     if (analysisId != null && analysisId != demoAnalysis.analysisId) {
       throw const CounselAnalysisUnavailable();
+    }
+    if (connected) {
+      final response = await http
+          .post(
+            Uri.parse('$api/v1/sessions'),
+            headers: _headers,
+            body: jsonEncode({
+              'persona_id': persona.id,
+              if (analysisId != null) 'analysis_id': analysisId
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 201) throw const CounselAnalysisUnavailable();
+      return (
+        id: jsonDecode(response.body)['id'] as String,
+        persona: persona,
+        analysis: analysisId == null ? null : demoAnalysis,
+      );
     }
     final random = Random.secure();
     final bytes = List.generate(16, (_) => random.nextInt(256));
@@ -57,9 +98,37 @@ class CounselClient {
     required String turnId,
   }) {
     return readCounselTurn(
-      _demoStream(text, turnId, session.analysis),
+      connected
+          ? _serverStream(session.id, text, turnId)
+          : _demoStream(text, turnId, session.analysis),
       turnId: turnId,
     );
+  }
+
+  Stream<List<int>> _serverStream(
+      String id, String text, String turnId) async* {
+    final client = http.Client();
+    try {
+      final request =
+          http.Request('POST', Uri.parse('$api/v1/sessions/$id/turns'))
+            ..headers.addAll(_headers)
+            ..body = jsonEncode({'turn_id': turnId, 'text': text});
+      final response =
+          await client.send(request).timeout(const Duration(seconds: 65));
+      if (response.statusCode != 200) {
+        final message = switch (response.statusCode) {
+          410 => '상담이 만료됐어요. 새 상담을 시작해 주세요.',
+          409 => '이미 처리 중이거나 사용한 질문 번호예요.',
+          401 => '다시 로그인해 주세요.',
+          _ => '질문을 보내지 못했어요.',
+        };
+        yield _frame('delta', {'turn_id': turnId, 'text': message});
+        return;
+      }
+      yield* response.stream.timeout(const Duration(seconds: 65));
+    } finally {
+      client.close();
+    }
   }
 
   Stream<List<int>> _demoStream(
