@@ -19,10 +19,14 @@ class State(TypedDict):
 
 
 def clarify(state: State) -> dict:
+    if state["persona"] == "luv-and-not":
+        return {"deltas": [
+            "마음이 복잡했겠어요. 천천히 이야기해도 괜찮아요.",
+            "\n\n상대가 마지막으로 한 말이나 행동은 무엇이었나요?",
+        ]}
     question = {
         "mongle": "그때 마음이 어땠는지 더 들려주실래요?",
         "ppiyagi": "상대가 마지막으로 한 말이나 행동은 무엇이었나요?",
-        "luv-and-not": "어떤 일이 있었고, 지금은 무엇을 바라세요?",
     }
     return {"deltas": ["조금 더 알아보고 싶어요. ", question[state["persona"]]]}
 
@@ -47,10 +51,14 @@ def advise(state: State) -> dict:
     if messages[-1] != topic:
         context += f"와 이어서 말한 “{messages[-1]}”"
     action = recommendation([*messages, current])
+    if state["persona"] == "luv-and-not":
+        return {"deltas": [
+            "이야기해 줘서 고마워요. 내 마음도 충분히 챙겨 주세요.",
+            f"\n\n{context}에 이어 “{current}”라고 하셨네요. {action}",
+        ]}
     approach = {
         "mongle": "내 마음을 먼저 돌봐도 괜찮아요. ",
         "ppiyagi": "확인한 사실과 추측을 나눠 보세요. ",
-        "luv-and-not": "내 마음과 상대의 입장을 함께 생각해 볼까요? ",
     }
     return {"deltas": [
         f"{context}에 이어 “{current}”라고 하셨네요. ",
