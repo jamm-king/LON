@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'counsel_client.dart';
 import 'counsel_conversation_screen.dart';
+import 'counsel_demo.dart' show demoAnalysis;
 import 'counsel_persona.dart';
 import 'counsel_style.dart';
 
 class CounselScreen extends StatefulWidget {
-  const CounselScreen({super.key, this.client = const CounselClient()});
+  const CounselScreen(
+      {super.key, this.client = const CounselClient(), this.analysisId});
 
   final CounselClient client;
+  final String? analysisId;
 
   @override
   State<CounselScreen> createState() => _CounselScreenState();
@@ -16,8 +19,36 @@ class CounselScreen extends StatefulWidget {
 
 class _CounselScreenState extends State<CounselScreen> {
   CounselPersona _selected = CounselPersona.luvAndNot;
+  late String? _analysisId = widget.analysisId;
   bool _starting = false;
   bool _startFailed = false;
+
+  @override
+  void didUpdateWidget(CounselScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.analysisId != oldWidget.analysisId) {
+      _analysisId = widget.analysisId;
+      _startFailed = false;
+    }
+  }
+
+  Future<void> _toggleAnalysis() async {
+    final linking = _analysisId == null;
+    if (linking) {
+      final accepted = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.white,
+        builder: (_) => const _SummaryPreview(),
+      );
+      if (!mounted || accepted != true || _analysisId != null) return;
+    }
+    setState(() {
+      _analysisId = linking ? demoAnalysis.analysisId : null;
+      _startFailed = false;
+    });
+  }
 
   void _select(CounselPersona persona) {
     if (_selected == persona) return;
@@ -32,8 +63,10 @@ class _CounselScreenState extends State<CounselScreen> {
     });
 
     try {
-      final session = await widget.client.createSession(_selected);
-      if (!mounted) return;
+      final analysisId = _analysisId;
+      final session =
+          await widget.client.createSession(_selected, analysisId: analysisId);
+      if (!mounted || _analysisId != analysisId) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (context) => CounselConversationScreen(
@@ -52,6 +85,13 @@ class _CounselScreenState extends State<CounselScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final linked = _analysisId != null;
+    final unavailable = linked && _analysisId != demoAnalysis.analysisId;
+    final (icon, status) = switch (_analysisId) {
+      null => (Icons.link_off, '연결된 판독 요약 없음'),
+      _ when unavailable => (Icons.info_outline, '이 판독 요약을 불러올 수 없어요.'),
+      _ => (Icons.link, '판독 요약 1건 연결됨'),
+    };
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -92,17 +132,30 @@ class _CounselScreenState extends State<CounselScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 6),
+                    child: Row(
                       children: [
-                        Icon(Icons.link_off, color: counselMuted, size: 18),
-                        Text(
-                          '연결된 판독 요약 없음',
-                          style: TextStyle(color: counselMuted, fontSize: 13),
+                        Icon(icon,
+                            color: linked ? counselAccent : counselMuted,
+                            size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(status,
+                                style: const TextStyle(
+                                    color: counselMuted, fontSize: 14)),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _starting ? null : _toggleAnalysis,
+                          style: TextButton.styleFrom(
+                            foregroundColor: counselAccent,
+                            minimumSize: const Size.square(48),
+                            visualDensity: VisualDensity.standard,
+                          ),
+                          child: Text(linked ? '연결 해제' : '예시 연결'),
                         ),
                       ],
                     ),
@@ -121,6 +174,7 @@ class _CounselScreenState extends State<CounselScreen> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 54),
+                      visualDensity: VisualDensity.standard,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 12,
@@ -132,7 +186,7 @@ class _CounselScreenState extends State<CounselScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    onPressed: _starting ? null : _start,
+                    onPressed: _starting || unavailable ? null : _start,
                     child: Text(
                       _starting
                           ? '상담을 여는 중…'
@@ -144,6 +198,61 @@ class _CounselScreenState extends State<CounselScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryPreview extends StatelessWidget {
+  const _SummaryPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              '성수 약속 · 판독 예시',
+              style: TextStyle(
+                  color: counselInk, fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              demoAnalysis.summary,
+              style:
+                  const TextStyle(color: counselInk, fontSize: 15, height: 1.6),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              '예시 대화에서 만든 요약이에요. 상담을 시작하기 전에 연결을 해제할 수 있어요.',
+              style: TextStyle(color: counselMuted, fontSize: 14, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: counselAccent,
+                minimumSize: const Size(48, 54),
+                visualDensity: VisualDensity.standard,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('이 요약 연결하기'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: counselMuted,
+                minimumSize: const Size.square(48),
+                visualDensity: VisualDensity.standard,
+              ),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('취소'),
+            ),
+          ],
         ),
       ),
     );
@@ -320,9 +429,8 @@ class _PersonaOption extends StatelessWidget {
                               Text(
                                 persona.style,
                                 style: TextStyle(
-                                  color: selected
-                                      ? counselAccent
-                                      : counselMuted,
+                                  color:
+                                      selected ? counselAccent : counselMuted,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                 ),

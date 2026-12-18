@@ -13,7 +13,13 @@ from app.auth import get_current_user
 from app.models import User
 
 from .schemas import SessionIn, SessionOut, TurnIn
-from .service import DEMO_TURNS, can_open_session, create_session, stream_turn
+from .service import (
+    AnalysisUnavailable,
+    SessionNotFound,
+    create_session,
+    resolve_turn,
+    stream_turn,
+)
 
 
 def counsel_error(status_code: int, code: str) -> JSONResponse:
@@ -50,10 +56,10 @@ router = APIRouter(prefix="/v1", tags=["counsel"], route_class=CounselRoute)
 async def post_session(
     body: SessionIn, user: User = Depends(get_current_user)
 ) -> SessionOut | Response:
-    if body.analysis_id is not None:
+    try:
+        session = create_session(user.id, body.persona_id, body.analysis_id)
+    except AnalysisUnavailable:
         return counsel_error(503, "ANALYSIS_UNAVAILABLE")
-
-    session = create_session(user.id, body.persona_id)
     return SessionOut(id=session.id)
 
 
@@ -65,10 +71,11 @@ async def post_session(
 async def post_turn(
     id: str, body: TurnIn, user: User = Depends(get_current_user)
 ) -> Response:
-    if not can_open_session(user.id, id):
+    try:
+        turn = resolve_turn(user.id, id, body.text)
+    except SessionNotFound:
         return counsel_error(404, "SESSION_NOT_FOUND")
 
-    turn = DEMO_TURNS.get(body.text)
     if turn is None:
         return counsel_error(422, "INVALID_INPUT")
 
