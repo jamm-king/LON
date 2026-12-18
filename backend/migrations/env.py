@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 import app.models  # noqa: F401  users (C)
 import app.messenger.models  # noqa: F401  rooms, messages (C)
 import app.analysis.models  # noqa: F401  analyses, analysis_summaries·chunks·reports (B)
+import app.counsel.models  # noqa: F401  counsel_sessions (A)
 from app.db import Base
 
 # 추가 모듈 모델을 만들면 아래에 import 를 추가해야 autogenerate 가 인식한다.

@@ -1,4 +1,4 @@
-"""상담 세션과 합성 상담 턴 API."""
+"""상담 세션과 SSE 턴 API."""
 
 from collections.abc import Awaitable, Callable
 from uuid import uuid4
@@ -9,17 +9,15 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException
 
+from redis.exceptions import RedisError
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.auth import get_current_user
 from app.models import User
 
 from .schemas import SessionIn, SessionOut, TurnIn
-from .service import (
-    AnalysisUnavailable,
-    SessionNotFound,
-    create_session,
-    resolve_turn,
-    stream_turn,
-)
+from .service import create_session, resolve_turn, stream_turn
+from .store import CounselError
 
 
 def counsel_error(status_code: int, code: str) -> JSONResponse:
@@ -38,6 +36,10 @@ class CounselRoute(APIRoute):
         async def handle(request: Request) -> Response:
             try:
                 return await handler(request)
+            except CounselError as exc:
+                return counsel_error(exc.status, exc.code)
+            except (RedisError, SQLAlchemyError, OSError):
+                return counsel_error(503, "COUNSEL_UNAVAILABLE")
             except RequestValidationError:
                 return counsel_error(422, "INVALID_INPUT")
             except HTTPException as exc:
@@ -56,10 +58,7 @@ router = APIRouter(prefix="/v1", tags=["counsel"], route_class=CounselRoute)
 async def post_session(
     body: SessionIn, user: User = Depends(get_current_user)
 ) -> SessionOut | Response:
-    try:
-        session = create_session(user.id, body.persona_id, body.analysis_id)
-    except AnalysisUnavailable:
-        return counsel_error(503, "ANALYSIS_UNAVAILABLE")
+    session = await create_session(user.id, body.persona_id, body.analysis_id)
     return SessionOut(id=session.id)
 
 
@@ -71,12 +70,5 @@ async def post_session(
 async def post_turn(
     id: str, body: TurnIn, user: User = Depends(get_current_user)
 ) -> Response:
-    try:
-        turn = resolve_turn(user.id, id, body.text)
-    except SessionNotFound:
-        return counsel_error(404, "SESSION_NOT_FOUND")
-
-    if turn is None:
-        return counsel_error(422, "INVALID_INPUT")
-
+    turn = await resolve_turn(user.id, id, body.text, body.turn_id)
     return StreamingResponse(stream_turn(body.turn_id, turn), media_type="text/event-stream")

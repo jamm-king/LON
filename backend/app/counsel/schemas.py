@@ -21,8 +21,8 @@ class SessionOut(BaseModel):
 class TurnIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    text: str = Field(min_length=1)
-    turn_id: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=4000, pattern=r"\S")
+    turn_id: str = Field(min_length=1, max_length=128, pattern=r"\S")
 
 
 class TurnDelta(BaseModel):

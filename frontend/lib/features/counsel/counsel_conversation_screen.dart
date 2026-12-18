@@ -40,14 +40,19 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   final _scroll = ScrollController();
   StreamSubscription<CounselTurnUpdate>? _subscription;
   int _nextTurn = 0;
+  final _input = TextEditingController();
 
   void _send(String prompt) {
+    if (prompt.trim().isEmpty ||
+        (_turns.isNotEmpty &&
+            _turns.last.reply.status == CounselTurnStatus.streaming)) return;
     final demo = demoReplyFor(prompt, widget.session.analysis);
-    if (demo == null) return;
+    if (!widget.client.connected && demo == null) return;
+    _input.clear();
     final index = _turns.length;
     final persona = widget.session.persona;
     final speaker = persona == CounselPersona.luvAndNot
-        ? demo.speaker
+        ? (demo?.speaker ?? CounselCharacter.luv)
         : persona.characters.single;
     final turnId = '${widget.session.id}-${++_nextTurn}';
     setState(() {
@@ -79,6 +84,7 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _input.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -104,7 +110,14 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
                 ),
                 Expanded(
                   child: _turns.isEmpty
-                      ? _ExamplePrompts(onSend: _send, linked: linked)
+                      ? widget.client.connected
+                          ? Center(
+                              child: linked
+                                  ? OutlinedButton(
+                                      onPressed: () => _send(demoSummaryPrompt),
+                                      child: const Text(demoSummaryPrompt))
+                                  : const Text('어떤 고민이 있으세요?'))
+                          : _ExamplePrompts(onSend: _send, linked: linked)
                       : ListView.separated(
                           controller: _scroll,
                           padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
@@ -115,12 +128,36 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
                               _TurnMessages(_turns[index]),
                         ),
                 ),
-                _ConversationComposer(
-                  lastPrompt: lastTurn?.prompt,
-                  status: lastTurn?.reply.status,
-                  onSend: _send,
-                  onReset: () => setState(_turns.clear),
-                ),
+                if (widget.client.connected)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: TextField(
+                      controller: _input,
+                      maxLength: 4000,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: _send,
+                      decoration: InputDecoration(
+                        hintText: '고민이나 이어서 할 질문을 적어 주세요',
+                        border: const OutlineInputBorder(),
+                        counterText: '',
+                        suffixIcon: IconButton(
+                          tooltip: '보내기',
+                          onPressed: lastTurn?.reply.status ==
+                                  CounselTurnStatus.streaming
+                              ? null
+                              : () => _send(_input.text.trim()),
+                          icon: const Icon(Icons.send_rounded),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  _ConversationComposer(
+                    lastPrompt: lastTurn?.prompt,
+                    status: lastTurn?.reply.status,
+                    onSend: _send,
+                    onReset: () => setState(_turns.clear),
+                  ),
               ],
             ),
           ),

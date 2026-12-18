@@ -109,6 +109,25 @@ Windows에서 Edge를 사용하면 `flutter run -d edge`로 실행한다. W2A �
 
 서버는 인증된 `POST /v1/sessions` 요청에 `persona_id`와 합성 자료용 `analysis_id`인 `71074d69-e394-4d93-8342-de108d2b5455`를 받는다. 요약 없이 시작할 때는 `analysis_id`를 생략한다. Flutter 시연과 FastAPI 계약 테스트는 각각 독립 실행하며 실제 판독 조회는 W4A에서 연동한다.
 
+#### W3A 서버 상담
+
+저장소 루트에서 Docker Desktop을 실행한 뒤 아래 명령으로 로컬 서버와 Flutter 웹을 시작한다. 테스트 계정 생성은 처음 한 번 실행한다.
+
+```powershell
+docker compose up -d --build --wait
+docker compose exec api python -m scripts.seed_test_users
+Set-Location frontend
+flutter pub get
+flutter run -d chrome --web-port=7357 --dart-define=COUNSEL_API_URL=http://localhost:8000
+```
+
+상담사를 선택하고 시작하면 위 테스트 계정으로 로그인할 수 있다. 첫 질문으로 “친구와 다퉜어요”, 다음 질문으로 “어떻게 할까요?”를 보낸다. 같은 세션에서 갈등 상황을 반영한 조언이 표시된다. 새 상담에서 “약속을 잡고 싶어요”로 시작하면 같은 후속 질문에 시간을 제안하는 조언이 나온다. 서버 주소를 생략하면 W2A 로컬 시연이 열린다.
+
+- PostgreSQL은 세션 소유자와 페르소나를 저장한다. Redis는 사용자와 세션별로 완료한 질문·답변을 저장한다. LangGraph는 첫 대화와 최근 9개 대화를 입력으로 받아 규칙 기반으로 추가 질문과 조언을 구분한다.
+- 마지막 새 턴 완료 후 기본 24시간 동안 재생할 수 있다. 보존 기간은 서버의 `COUNSEL_TTL_SECONDS`로 설정한다. 만료 시 410을 반환한다.
+- 생성 중 같은 세션의 새 요청은 409를 반환한다. 완료한 `turn_id`와 같은 본문은 기존 SSE 응답을 재생하고 본문이 다르면 409를 반환한다. 합성 중단 예시는 완료 기록에 넣지 않는다.
+- 실제 저장소를 사용하는 검증은 시험용 PostgreSQL과 Redis를 지정하고 백엔드에서 `RUN_DB_TESTS=1`로 `python -m pytest tests/test_counsel_db.py`를 실행한다.
+
 ### Android·iOS
 
 Android와 iOS 플랫폼 파일은 처음 실행할 때 생성한다.

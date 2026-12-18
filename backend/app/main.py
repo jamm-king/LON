@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.analysis.router import router as analysis_router
@@ -20,6 +21,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="LON API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:7357", "http://127.0.0.1:7357"],
+    allow_methods=["POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(auth_router)
 
 # 모듈 라우터: 각 담당자는 자기 router.py 에만 경로를 추가한다.

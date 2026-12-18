@@ -2,6 +2,26 @@ import json
 from uuid import UUID
 
 import pytest
+from fakeredis.aioredis import FakeRedis
+
+from app.counsel import store
+
+
+@pytest.fixture(autouse=True)
+async def sessions(monkeypatch):
+    rows = {}
+
+    async def save(session):
+        rows[session.owner_id, session.id] = session
+
+    async def load(owner, sid):
+        return rows.get((owner, sid))
+
+    async with FakeRedis(decode_responses=True) as cache:
+        monkeypatch.setattr(store, "redis", cache)
+        monkeypatch.setattr(store, "save_session", save)
+        monkeypatch.setattr(store, "load_session", load)
+        yield cache
 
 
 TURNS_URL = "/v1/sessions/3dceaf4a-aa05-4e6b-bbdc-b76a65824317/turns"
@@ -226,3 +246,36 @@ async def test_linked_session_keeps_regular_and_interrupted_turns(client, users,
 
     injected = {**SUMMARY_TURN, "summary": "임의 요약"}
     assert_error(await client.post(linked_url, json=injected), 422, "INVALID_INPUT")
+
+
+async def test_followup_uses_prior_issue_and_replays_once(client, users, login_as, sessions):
+    login_as(users[7])
+    for opening, advice in [("친구와 다퉜어요", "서로 진정"), ("약속을 잡고 싶어요", "가능한 시간")]:
+        created = await client.post(SESSIONS_URL, json={"persona_id": "ppiyagi"})
+        sid = created.json()["id"]
+        url = f"{SESSIONS_URL}/{sid}/turns"
+        first = {"text": opening, "turn_id": "first"}
+        response = await client.post(url, json=first)
+        assert "마지막으로 한 말" in response.text
+        followup = {"text": "어떻게 할까요?", "turn_id": "next"}
+        reply = await client.post(url, json=followup)
+        assert opening in reply.text and advice in reply.text
+        assert (await client.post(url, json=first)).content == response.content
+        assert_error(await client.post(url, json={**first, "text": "다른 내용"}), 409, "TURN_ID_CONFLICT")
+        key = store.Checkpoint(7, UUID(sid)).key
+        history = json.loads(await sessions.hget(key, "history"))
+        assert [item["text"] for item in history] == [opening, followup["text"]]
+        assert "".join(history[1]["deltas"]) == "".join(
+            data["text"] for event, data in read_events(reply) if event == "delta"
+        )
+
+
+async def test_stale_turn_cannot_commit_or_release_successor(sessions):
+    checkpoint = store.Checkpoint(7, UUID(PROMISE_ID))
+    await checkpoint.initialize(False)
+    async with checkpoint:
+        await sessions.set(checkpoint.lock, "successor")
+        with pytest.raises(store.CounselError, match="TURN_LEASE_LOST"):
+            await checkpoint.commit("one", [], {"text": "old", "deltas": ["old"]})
+    assert await sessions.get(checkpoint.lock) == "successor"
+    assert await sessions.hget(checkpoint.key, "history") == "[]"

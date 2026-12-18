@@ -2,6 +2,10 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from . import store
+from .graph import Exchange, graph
+from .models import CounselSession
+from .store import Checkpoint, CounselError
 from .schemas import PersonaId, TurnDelta, TurnDone
 
 DEMO_SESSION_ID = "3dceaf4a-aa05-4e6b-bbdc-b76a65824317"
@@ -14,76 +18,93 @@ DEMO_SUMMARY = (
 )
 
 
-class AnalysisUnavailable(Exception):
-    pass
-
-
-class SessionNotFound(Exception):
-    pass
-
-
-@dataclass(frozen=True)
-class CounselSession:
-    id: UUID
-    actor_id: int
-    persona_id: PersonaId
-    analysis_id: UUID | None
-    summary: str | None
-
-
-# W2A keeps session metadata in this process until the W3A storage work.
-_sessions: dict[str, CounselSession] = {}
-
-
-def create_session(
+async def create_session(
     actor_id: int, persona_id: PersonaId, analysis_id: UUID | None = None
 ) -> CounselSession:
     if analysis_id is not None and analysis_id != DEMO_ANALYSIS_ID:
-        raise AnalysisUnavailable
+        raise CounselError(503, "ANALYSIS_UNAVAILABLE")
 
-    session = CounselSession(
-        id=uuid4(),
-        actor_id=actor_id,
-        persona_id=persona_id,
-        analysis_id=analysis_id,
-        summary=DEMO_SUMMARY if analysis_id is not None else None,
-    )
-    _sessions[str(session.id)] = session
+    # A synthetic fixture has no analyses row. Keep its flag in Redis only.
+    session = CounselSession(id=uuid4(), owner_id=actor_id, persona_id=persona_id)
+    await Checkpoint(actor_id, session.id).initialize(analysis_id is not None)
+    await store.save_session(session)
     return session
 
 
 @dataclass(frozen=True)
-class DemoTurn:
+class Turn:
     deltas: tuple[str, ...]
     interrupted: bool = False
 
 
 DEMO_TURNS = {
-    "친구와 주말 약속을 잡고 싶어요.": DemoTurn(
+    "친구와 주말 약속을 잡고 싶어요.": Turn(
         ("어떤 시간대에 ", "만나고 싶으세요?"),
     ),
-    "토요일 오후가 좋아요.": DemoTurn(
+    "토요일 오후가 좋아요.": Turn(
         ("토요일 오후에 만나자고 제안하고, ", "친구에게 편한 시간도 물어보세요."),
     ),
-    "친구와 약속 장소를 정하고 싶어요.": DemoTurn(
+    "친구와 약속 장소를 정하고 싶어요.": Turn(
         ("서로 가기 편한 곳을 ", "먼저 확인해 보세요. 다음으로 "),
         interrupted=True,
     ),
 }
 
 
-def resolve_turn(actor_id: int, session_id: str, text: str) -> DemoTurn | None:
-    if session_id != DEMO_SESSION_ID:
-        session = _sessions.get(session_id)
-        if session is None or session.actor_id != actor_id:
-            raise SessionNotFound
-        if text == "판독 요약을 다시 보여 주세요." and session.summary is not None:
-            return DemoTurn(("함께 살펴볼까요? ", session.summary))
-
-    return DEMO_TURNS.get(text)
+def replay(saved: Exchange, text: str) -> Turn:
+    if saved["text"] != text:
+        raise CounselError(409, "TURN_ID_CONFLICT")
+    return Turn(tuple(saved["deltas"]))
 
 
-async def stream_turn(turn_id: str, turn: DemoTurn) -> AsyncIterator[str]:
+async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) -> Turn:
+    if session_id == DEMO_SESSION_ID:
+        if text not in DEMO_TURNS:
+            raise CounselError(422, "INVALID_INPUT")
+        return DEMO_TURNS[text]
+
+    try:
+        sid = UUID(session_id)
+    except ValueError:
+        raise CounselError(404, "SESSION_NOT_FOUND") from None
+    session = await store.load_session(actor_id, sid)
+    if session is None:
+        raise CounselError(404, "SESSION_NOT_FOUND")
+
+    checkpoint = Checkpoint(actor_id, sid)
+    # Completed turns remain replayable while a later question is running.
+    saved = await checkpoint.replay(turn_id)
+    if saved:
+        return replay(saved, text)
+
+    async with checkpoint:
+        history, linked, saved = await checkpoint.read(turn_id)
+        if saved:
+            return replay(saved, text)
+
+        if text == "판독 요약을 다시 보여 주세요.":
+            if not linked:
+                raise CounselError(422, "INVALID_INPUT")
+            deltas = ["함께 살펴볼까요? ", DEMO_SUMMARY]
+        elif text in DEMO_TURNS and (
+            not history or history[-1]["text"] == "친구와 주말 약속을 잡고 싶어요."
+            or DEMO_TURNS[text].interrupted
+        ):
+            reply = DEMO_TURNS[text]
+            if reply.interrupted:
+                return reply
+            deltas = list(reply.deltas)
+        else:
+            result = await graph.ainvoke({
+                "persona": session.persona_id, "text": text, "history": history,
+            })
+            deltas = result["deltas"]
+
+        await checkpoint.commit(turn_id, history, {"text": text, "deltas": deltas})
+        return Turn(tuple(deltas))
+
+
+async def stream_turn(turn_id: str, turn: Turn) -> AsyncIterator[str]:
     for text in turn.deltas:
         delta = TurnDelta(turn_id=turn_id, text=text)
         yield f"event: delta\ndata: {delta.model_dump_json()}\n\n"

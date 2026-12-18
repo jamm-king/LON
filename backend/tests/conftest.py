@@ -10,6 +10,7 @@ import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 
 from app.auth import get_current_user  # noqa: E402
+from app.db import engine, redis  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
 from scripts.seed_test_users import TEST_ACCOUNTS  # noqa: E402
@@ -50,3 +51,13 @@ def login_as():
 
     yield _login
     app.dependency_overrides.pop(get_current_user, None)
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def close_test_connections(request):
+    # DB tests and Starlette's synchronous TestClient run on different loops.
+    # Release pooled connections on the loop that opened them.
+    yield
+    if request.node.get_closest_marker("db"):
+        await redis.aclose()
+        await engine.dispose()
