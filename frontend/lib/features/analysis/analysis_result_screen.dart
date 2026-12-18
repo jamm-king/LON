@@ -17,7 +17,7 @@ class AnalysisResultScreen extends StatefulWidget {
     this.onStartCounsel,
   });
 
-  final AnalysisClient client;
+  final AnalysisResults client;
   final AnalysisView view;
   final AnalysisFile file;
   final StartCounsel? onStartCounsel;

@@ -189,13 +189,24 @@ async def test_create_session_rejects_invalid_input(client, users, login_as, bod
     assert_error(await client.post(SESSIONS_URL, json=body), 422, "INVALID_INPUT")
 
 
-async def test_create_session_with_unknown_analysis_reports_unavailable(client, users, login_as):
+@pytest.mark.parametrize("missing", [True, False])
+async def test_session_propagates_analysis_errors(client, users, login_as, monkeypatch, missing):
+    from app.analysis import public
+    from app.analysis.errors import AnalysisNotFound, AnalysisNotReady
+
+    error = AnalysisNotFound() if missing else AnalysisNotReady()
+
+    async def unavailable(actor_id, analysis_id):
+        assert actor_id == 7
+        raise error
+
+    monkeypatch.setattr(public, "get_summary", unavailable)
     login_as(users[7])
     response = await client.post(
         SESSIONS_URL,
         json={"persona_id": "mongle", "analysis_id": "53f86732-5b6d-4e31-a40a-a0c87187b27b"},
     )
-    assert_error(response, 503, "ANALYSIS_UNAVAILABLE")
+    assert_error(response, error.status_code, error.code)
 
 
 @pytest.mark.parametrize("persona_id", ["ppiyagi", "mongle", "luv-and-not"])
@@ -279,3 +290,33 @@ async def test_stale_turn_cannot_commit_or_release_successor(sessions):
             await checkpoint.commit("one", [], {"text": "old", "deltas": ["old"]})
     assert await sessions.get(checkpoint.lock) == "successor"
     assert await sessions.hget(checkpoint.key, "history") == "[]"
+
+
+async def test_interrupted_delivery_replays_as_one_complete_turn(client, login_as, users, sessions):
+    login_as(users[7])
+    sid = (await client.post(SESSIONS_URL, json={"persona_id": "mongle"})).json()["id"]
+    url = f"{SESSIONS_URL}/{sid}/turns"
+    payload = {"text": "친구와 약속 장소를 정하고 싶어요.", "turn_id": "interrupted"}
+    partial = read_events(await client.post(url, json=payload))
+    assert all(event == "delta" for event, _ in partial)
+    complete = read_events(await client.post(url, json=payload))
+    assert complete[:len(partial)] == partial
+    assert complete[-1][0] == "done"
+    assert read_events(await client.post(url, json=payload)) == complete
+    assert_error(await client.post(url, json={**payload, "text": "다른 요청"}), 409, "TURN_ID_CONFLICT")
+    assert len(json.loads(await sessions.hget(store.Checkpoint(7, UUID(sid)).key, "history"))) == 1
+
+
+async def test_advise_uses_only_selected_room_messages():
+    import asyncio
+    from types import SimpleNamespace
+    from app.counsel.public import advise
+
+    first = {"sender_id": 7, "text": "다퉜어요", "room_id": "one"}
+    second = SimpleNamespace(sender_id=8, text="약속을 잡자", room_id="two")
+    a, b = await asyncio.gather(advise(7, [first]), advise(7, [second]))
+    assert "진정" in a and "가능한 시간" not in a
+    assert "가능한 시간" in b and "진정" not in b
+    for invalid in ([], [first, second], [{"sender_id": 8, "text": " "}]):
+        with pytest.raises(store.CounselError, match="INVALID_INPUT"):
+            await advise(7, invalid)

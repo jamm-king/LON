@@ -19,7 +19,8 @@ typedef CounselSession = ({
 });
 
 class CounselAnalysisUnavailable implements Exception {
-  const CounselAnalysisUnavailable();
+  const CounselAnalysisUnavailable([this.code = 'ANALYSIS_UNAVAILABLE']);
+  final String code;
 }
 
 class CounselClient {
@@ -51,7 +52,9 @@ class CounselClient {
     CounselPersona persona, {
     String? analysisId,
   }) async {
-    if (analysisId != null && analysisId != demoAnalysis.analysisId) {
+    if (!connected &&
+        analysisId != null &&
+        analysisId != demoAnalysis.analysisId) {
       throw const CounselAnalysisUnavailable();
     }
     if (connected) {
@@ -65,11 +68,15 @@ class CounselClient {
             }),
           )
           .timeout(const Duration(seconds: 15));
-      if (response.statusCode != 201) throw const CounselAnalysisUnavailable();
+      if (response.statusCode != 201) {
+        throw CounselAnalysisUnavailable(
+            jsonDecode(response.body)['code'] as String);
+      }
       return (
         id: jsonDecode(response.body)['id'] as String,
         persona: persona,
-        analysis: analysisId == null ? null : demoAnalysis,
+        analysis:
+            analysisId == null ? null : (analysisId: analysisId, summary: ''),
       );
     }
     final random = Random.secure();
@@ -96,11 +103,12 @@ class CounselClient {
     required CounselSession session,
     required String text,
     required String turnId,
+    bool retry = false,
   }) {
     return readCounselTurn(
       connected
           ? _serverStream(session.id, text, turnId)
-          : _demoStream(text, turnId, session.analysis),
+          : _demoStream(text, turnId, session.analysis, retry),
       turnId: turnId,
     );
   }
@@ -116,7 +124,18 @@ class CounselClient {
       final response =
           await client.send(request).timeout(const Duration(seconds: 65));
       if (response.statusCode != 200) {
+        if (response.statusCode >= 500) {
+          // An unavailable server must not overwrite a partially received answer.
+          return;
+        }
+        if (response.statusCode == 409) {
+          final error = jsonDecode(await response.stream
+              .bytesToString()
+              .timeout(const Duration(seconds: 15)));
+          if (error['code'] == 'TURN_IN_PROGRESS') return;
+        }
         final message = switch (response.statusCode) {
+          404 => '삭제되었거나 사용할 수 없는 상담이에요. 새 상담을 시작해 주세요.',
           410 => '상담이 만료됐어요. 새 상담을 시작해 주세요.',
           409 => '이미 처리 중이거나 사용한 질문 번호예요.',
           401 => '다시 로그인해 주세요.',
@@ -125,7 +144,10 @@ class CounselClient {
         yield _frame('delta', {'turn_id': turnId, 'text': message});
         return;
       }
-      yield* response.stream.timeout(const Duration(seconds: 65));
+      await for (final bytes
+          in response.stream.timeout(const Duration(seconds: 65))) {
+        yield bytes;
+      }
     } finally {
       client.close();
     }
@@ -135,6 +157,7 @@ class CounselClient {
     String text,
     String turnId,
     CounselAnalysis? analysis,
+    bool retry,
   ) async* {
     final deltas = demoReplyFor(text, analysis)?.deltas;
     if (deltas == null) {
@@ -147,7 +170,10 @@ class CounselClient {
     }
 
     await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (text != demoInterruptedOpening) {
+    if (retry && text == demoInterruptedOpening) {
+      yield _frame('delta', {'turn_id': turnId, 'text': '두 분의 중간 지점을 골라 보세요.'});
+    }
+    if (retry || text != demoInterruptedOpening) {
       yield _frame('done', {'turn_id': turnId, 'hints': []});
     }
   }
@@ -180,7 +206,10 @@ Stream<CounselTurnUpdate> readCounselTurn(
       }
 
       // The contract defines error as terminal without specifying a payload.
-      if (event == 'error') break;
+      if (event == 'error') {
+        yield (text: text.toString(), status: CounselTurnStatus.incomplete);
+        return;
+      }
       if (event == 'delta' || event == 'done') {
         final payload = jsonDecode(data.join('\n'));
         if (payload is! Map<String, dynamic>) break;

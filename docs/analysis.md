@@ -60,15 +60,13 @@ B 담당 범위의 구현 기준이다. **제안** 표시는 팀 검토가 필�
 |---|---|---|
 | A (W2A · W4A) | `from app.analysis.public import get_summary` → `get_summary(actor_id, analysis_id)` | `KatalkSummarySchema(analysis_id, summary)`. 미완료 · 실패는 `AnalysisNotReady`(409), 없거나 남의 것 · 삭제 중은 `AnalysisNotFound`(404). 예외에 `status_code`, `code`가 있다. |
 | A | `search_conversation(actor_id, analysis_id, query, limit=3)` | 원문 구간 검색(B-04). 같은 소유자 · ready 상태 · 같은 임베딩 모델의 구간만 찾는다. |
-| A (W5A) | 정리 함수 자리 `CounselDetacher(owner_id, analysis_id)` | 삭제 정리 때 B가 먼저 부른다. A가 세션 무효화 함수를 만들면 `worker.default_worker`에 넘긴다. 지금은 아무것도 하지 않는 기본값이다. |
+| A (W5A) | 정리 함수 자리 `CounselDetacher(owner_id, analysis_id)` | 삭제 정리 때 B가 먼저 부른다. `worker.default_worker`가 A의 `detach_counsel`을 호출해 상담을 무효화하고 Redis 기록과 판독 참조를 정리한다. |
 | C (W5C) | `judge(actor_id, messages)` | messages는 `sender_id`, `text`를 가진 객체나 dict. 등장 순서대로 첫 번째 · 두 번째 화자로 판결문과 비율을 글로 돌려준다. 한쪽 말뿐이면 판단 보류 문장, AI 장애는 `AiUnavailable`(code `AI_UNAVAILABLE`). 결과는 저장하지 않는다. |
 | D | 결과의 `hints` | B3 화면이 `RecommendationCards(hints: ...)`에 그대로 넘긴다. 원문은 보내지 않는다. |
 
-### 앱 연결에 필요한 공용 변경 (B가 직접 하지 않음)
+### 앱에서 상담 연결
 
-- **상담 탭으로 이동**: `AnalysisScreen(onStartCounsel: (context, analysisId) { ... })`. 탭 전환은 `main.dart`(C)에서, 분석 ID를 받는 A1은 A가 연결한다. 비어 있으면 B3의 “이 내용으로 상담하기”는 준비 중 안내를 띄운다.
-- **실제 서버 호출**: 공통 앱 클라이언트(C)가 생기면 `AnalysisClient`의 세 메서드만 HTTP로 바꾼다. 응답 JSON 형식은 지금 합성 응답과 같다.
-- **기기 파일 선택**: 파일 · 사진 선택 패키지를 pubspec에 넣는 일은 공통 합의 대상이다. 그 전까지 B1은 합성 자료 4개 중에서 고른다.
+`COUNSEL_API_URL`을 지정하면 실제 파일 선택과 서버 판독을 사용한다. B3에서 **이 내용으로 상담하기**를 누르면 판독에 사용한 로그인과 판독 ID를 A1으로 전달한다. A는 세션 생성과 매 턴 재생 전에 B의 `get_summary`로 접근 가능 여부를 검증한다. [시연 방법](../README.md#w4a-판독-연결-및-중단-복구)
 
 ## 5. 호감도 점수식과 개인정보
 

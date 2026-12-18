@@ -2,6 +2,9 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
+from app.analysis import public as analysis
+from app.analysis.errors import AnalysisError
+
 from . import store
 from .graph import Exchange, graph
 from .models import CounselSession
@@ -10,7 +13,7 @@ from .schemas import PersonaId, TurnDelta, TurnDone
 
 DEMO_SESSION_ID = "3dceaf4a-aa05-4e6b-bbdc-b76a65824317"
 
-# W2A shares only the W1B synthetic fixture. W4A will use B's get_summary.
+# Reserved for the shared W1B sample, which has no database row.
 DEMO_ANALYSIS_ID = UUID("71074d69-e394-4d93-8342-de108d2b5455")
 DEMO_SUMMARY = (
     '상대와 나의 1:1 대화(메시지 4개). 주요 발화: 상대 "이번 주 토요일에 성수에서 볼래?", '
@@ -18,15 +21,25 @@ DEMO_SUMMARY = (
 )
 
 
+async def read_summary(actor_id: int, analysis_id: UUID) -> str:
+    try:
+        result = await analysis.get_summary(actor_id, analysis_id)
+    except AnalysisError as exc:
+        raise CounselError(exc.status_code, exc.code) from exc
+    return result.summary
+
+
 async def create_session(
     actor_id: int, persona_id: PersonaId, analysis_id: UUID | None = None
 ) -> CounselSession:
-    if analysis_id is not None and analysis_id != DEMO_ANALYSIS_ID:
-        raise CounselError(503, "ANALYSIS_UNAVAILABLE")
-
-    # A synthetic fixture has no analyses row. Keep its flag in Redis only.
-    session = CounselSession(id=uuid4(), owner_id=actor_id, persona_id=persona_id)
-    await Checkpoint(actor_id, session.id).initialize(analysis_id is not None)
+    demo = analysis_id == DEMO_ANALYSIS_ID
+    if analysis_id is not None and not demo:
+        await read_summary(actor_id, analysis_id)
+    session = CounselSession(
+        id=uuid4(), owner_id=actor_id, persona_id=persona_id,
+        analysis_id=None if demo else analysis_id,
+    )
+    await Checkpoint(actor_id, session.id).initialize(demo)
     await store.save_session(session)
     return session
 
@@ -71,6 +84,10 @@ async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) 
     if session is None:
         raise CounselError(404, "SESSION_NOT_FOUND")
 
+    # Recheck ownership and readiness before replaying cached content too.
+    summary = None
+    if session.analysis_id:
+        summary = await read_summary(actor_id, session.analysis_id)
     checkpoint = Checkpoint(actor_id, sid)
     # Completed turns remain replayable while a later question is running.
     saved = await checkpoint.replay(turn_id)
@@ -78,25 +95,29 @@ async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) 
         return replay(saved, text)
 
     async with checkpoint:
-        history, linked, saved = await checkpoint.read(turn_id)
+        history, demo, saved = await checkpoint.read(turn_id)
         if saved:
             return replay(saved, text)
 
         if text == "판독 요약을 다시 보여 주세요.":
-            if not linked:
+            linked_summary = DEMO_SUMMARY if demo else summary
+            if not linked_summary:
                 raise CounselError(422, "INVALID_INPUT")
-            deltas = ["함께 살펴볼까요? ", DEMO_SUMMARY]
-        elif text in DEMO_TURNS and (
+            deltas = ["함께 살펴볼까요? ", linked_summary]
+        elif text in DEMO_TURNS and DEMO_TURNS[text].interrupted:
+            # Simulate a dropped connection only on the first delivery. The
+            # authoritative response is complete before sending any SSE bytes.
+            partial = DEMO_TURNS[text]
+            deltas = [*partial.deltas, "두 분의 중간 지점을 골라 보세요."]
+            await checkpoint.commit(turn_id, history, {"text": text, "deltas": deltas})
+            return partial
+        elif not summary and text in DEMO_TURNS and (
             not history or history[-1]["text"] == "친구와 주말 약속을 잡고 싶어요."
-            or DEMO_TURNS[text].interrupted
         ):
-            reply = DEMO_TURNS[text]
-            if reply.interrupted:
-                return reply
-            deltas = list(reply.deltas)
+            deltas = list(DEMO_TURNS[text].deltas)
         else:
             result = await graph.ainvoke({
-                "persona": session.persona_id, "text": text, "history": history,
+                "persona": session.persona_id, "text": text, "history": history, "summary": summary,
             })
             deltas = result["deltas"]
 

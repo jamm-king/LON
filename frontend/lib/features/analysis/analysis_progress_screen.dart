@@ -22,7 +22,7 @@ class AnalysisProgressScreen extends StatefulWidget {
     this.pollInterval = const Duration(seconds: 1),
   });
 
-  final AnalysisClient client;
+  final AnalysisResults client;
   final String analysisId;
   final AnalysisKind kind;
   final AnalysisFile file;
