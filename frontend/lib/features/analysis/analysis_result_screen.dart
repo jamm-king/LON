@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../discovery/discovery_client.dart';
 import '../discovery/recommendation_cards.dart';
 import 'analysis_client.dart';
 import 'analysis_delete_sheet.dart';
 import 'analysis_models.dart';
 import 'analysis_screen.dart';
 import 'analysis_style.dart';
+import 'server_analysis_client.dart';
 
 /// B3 판독 결과. AI 추정 표시 · 수치 · 근거 · 상담 연결 · 삭제.
 class AnalysisResultScreen extends StatefulWidget {
@@ -121,7 +123,15 @@ class _AnalysisResultScreenState extends State<AnalysisResultScreen> {
               ],
               if (widget.view.hints.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                RecommendationCards(hints: widget.view.hints),
+                RecommendationCards(
+                  hints: widget.view.hints,
+                  // 서버 판독이면 같은 로그인으로 D 의 추천 API 를 부른다.
+                  client: DiscoveryClient(
+                      token: switch (widget.client) {
+                    ServerAnalysisClient(:final token) => token,
+                    _ => null,
+                  }),
+                ),
               ],
             ],
           ),

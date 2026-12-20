@@ -1,10 +1,18 @@
-"""W1D 모의 추천·매칭. 함수 이름과 반환 형식은 실제 구현에서도 유지한다."""
+"""D 추천·매칭 업무 규칙. 매칭은 matches 테이블, 추천은 공급자(합성 또는 외부 검색)를 쓴다."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy import case, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import SessionLocal
+from app.models import User
+
+from . import providers, settings
+from .models import Match
 from .schemas import Card, CardKind, MatchItem
 
 # NF-05: 추천 공급자가 응답하지 않으면 3초 안에 대기를 끝낸다.
@@ -61,8 +69,16 @@ async def demo_provider(kind: CardKind, keyword: str) -> list[Card]:
     return [card for card in DEMO_CARDS.get(keyword, []) if card.kind == kind]
 
 
-async def search_cards(kind: CardKind, keyword: str, provider: Provider = demo_provider) -> list[Card]:
+async def default_provider(kind: CardKind, keyword: str) -> list[Card]:
+    """DISCOVERY_PROVIDER=live 이고 해당 종류의 키가 있으면 외부 검색, 아니면 합성 결과."""
+    if settings.PROVIDER == "live" and providers.live_configured(kind):
+        return await providers.live_provider(kind, keyword)
+    return await demo_provider(kind, keyword)
+
+
+async def search_cards(kind: CardKind, keyword: str, provider: Provider | None = None) -> list[Card]:
     """결과가 없으면 빈 목록, 실패나 시간 초과면 ProviderUnavailable."""
+    provider = provider or default_provider
     try:
         async with asyncio.timeout(PROVIDER_TIMEOUT_SECONDS):
             return await provider(kind, keyword)
@@ -79,36 +95,40 @@ class DemoMatch:
 
 
 # docs/verification.md: 참가자 7·8, 비참여자 9. ID 는 C 의 messenger/match_access.py 고정 매칭과 같다.
+# scripts/seed_test_matches.py 가 이 값을 matches 에 넣는다.
 ALLOWED_MATCH_ID = UUID("11111111-1111-4111-8111-111111111111")
 FORBIDDEN_MATCH_ID = UUID("22222222-2222-4222-8222-222222222222")
 SECOND_ALLOWED_MATCH_ID = UUID("33333333-3333-4333-8333-333333333333")  # 서로 다른 두 방 시험용
-
-# shortcut: 매칭을 메모리 고정값으로 둔다. matches 테이블 마이그레이션이 머지되면 DB 조회로 바꾼다.
 DEMO_MATCHES = (
     DemoMatch(id=ALLOWED_MATCH_ID, user_a=7, user_b=8, can_chat=True),
     DemoMatch(id=FORBIDDEN_MATCH_ID, user_a=7, user_b=8, can_chat=False),
     DemoMatch(id=SECOND_ALLOWED_MATCH_ID, user_a=7, user_b=8, can_chat=True),
 )
-DEMO_NICKNAMES = {7: "테스터7", 8: "테스터8", 9: "테스터9"}
 
 
-async def list_matches(actor_id: int) -> list[MatchItem]:
-    items = []
-    for match in DEMO_MATCHES:
-        if actor_id not in (match.user_a, match.user_b):
-            continue
-        partner = match.user_b if actor_id == match.user_a else match.user_a
-        items.append(MatchItem(id=match.id, nickname=DEMO_NICKNAMES[partner], can_chat=match.can_chat))
-    return items
+async def list_matches(db: AsyncSession, actor_id: int) -> list[MatchItem]:
+    """actor 가 참여한 매칭을 최신순으로. nickname 은 상대방 것이다."""
+    partner_id = case((Match.user_a == actor_id, Match.user_b), else_=Match.user_a)
+    rows = await db.execute(
+        select(Match.id, User.nickname, Match.can_chat)
+        .join(User, User.id == partner_id)
+        .where(or_(Match.user_a == actor_id, Match.user_b == actor_id))
+        .order_by(Match.created_at.desc(), Match.id)
+    )
+    return [MatchItem(id=row.id, nickname=row.nickname, can_chat=row.can_chat) for row in rows]
 
 
-async def get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
+async def get_chat_pair(actor_id: int, match_id: UUID, db: AsyncSession | None = None) -> tuple[int, int]:
     """C 공개 함수. actor 가 참여자이고 can_chat 이 참이면 (user_a, user_b).
 
     없는 매칭·비참여자는 MatchNotFound, 대화 불허는 ChatNotAllowed.
     비참여자에게 매칭 존재 여부를 알리지 않으려고 두 경우를 같은 예외로 묶는다.
+    C 는 세션 없이 (actor_id, match_id) 로 부르므로 db 를 생략하면 자체 세션을 연다.
     """
-    match = next((m for m in DEMO_MATCHES if m.id == match_id), None)
+    if db is None:
+        async with SessionLocal() as own:
+            return await get_chat_pair(actor_id, match_id, own)
+    match = await db.get(Match, match_id)
     if match is None or actor_id not in (match.user_a, match.user_b):
         raise MatchNotFound
     if not match.can_chat:

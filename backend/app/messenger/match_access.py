@@ -1,6 +1,8 @@
-"""D 모듈(매칭) 연동 전까지 사용하는 매칭 참여자·대화 권한 확인 어댑터."""
+"""매칭 참여자·대화 권한 확인 어댑터. 앱은 D 의 get_chat_pair, 시험은 고정 매칭을 쓴다."""
 from collections.abc import Awaitable, Callable
 from uuid import UUID
+
+from app.discovery import service as discovery
 
 from .exceptions import ChatNotAllowedError, MatchNotFoundError
 
@@ -19,8 +21,7 @@ _DEMO_MATCHES: dict[UUID, tuple[int, int, bool]] = {
 
 
 async def default_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
-    """D의 app.discovery.service.get_chat_pair 구현 전까지 고정 매칭으로 검증한다."""
-    # TODO(W2D): D가 get_chat_pair(actor_id, match_id)를 제공하면 실제 함수 호출로 전환
+    """DB 없이 고정 매칭으로 검증하는 시험용 checker. 앱은 discovery_get_chat_pair 를 쓴다."""
     entry = _DEMO_MATCHES.get(match_id)
     if entry is None:
         raise MatchNotFoundError("match not found")
@@ -30,3 +31,13 @@ async def default_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int
     if not can_chat:
         raise ChatNotAllowedError("chat not allowed")
     return user_a, user_b
+
+
+async def discovery_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
+    """D의 matches 테이블로 확인한다. D의 예외를 메신저 예외(404·403)로 바꾼다."""
+    try:
+        return await discovery.get_chat_pair(actor_id, match_id)
+    except discovery.MatchNotFound as exc:
+        raise MatchNotFoundError("match not found") from exc
+    except discovery.ChatNotAllowed as exc:
+        raise ChatNotAllowedError("chat not allowed") from exc

@@ -186,18 +186,15 @@ class RecommendationTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: DiscoveryColors.lightPink,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  card.isPlace
-                      ? Icons.local_cafe_outlined
-                      : Icons.local_florist_outlined,
-                  color: DiscoveryColors.accent,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox.square(
+                  dimension: 64,
+                  child: card.imageUrl == null
+                      ? _Thumbnail(card: card)
+                      : Image.network(card.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _Thumbnail(card: card)),
                 ),
               ),
               const SizedBox(width: 14),
@@ -229,6 +226,23 @@ class RecommendationTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.card});
+
+  final RecommendationCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: DiscoveryColors.lightPink,
+      child: Icon(
+        card.isPlace ? Icons.local_cafe_outlined : Icons.local_florist_outlined,
+        color: DiscoveryColors.accent,
       ),
     );
   }

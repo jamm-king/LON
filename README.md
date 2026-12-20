@@ -136,6 +136,18 @@ flutter run -d chrome --web-port=7357 --dart-define=COUNSEL_API_URL=http://local
 - “친구와 약속 장소를 정하고 싶어요.”를 보내 중단을 재현한다. **답변 다시 받기**를 누르면 같은 턴의 말풍선에 완성된 답변이 한 번만 표시된다.
 - [메신저 상담 호출 규격과 오류 예시](docs/contracts.md#메신저-상담-함수-w4a)를 참고한다.
 
+#### W2D~W4D 매칭과 추천
+
+위 서버 실행 명령 다음에 고정 매칭을 한 번 넣는다.
+
+```powershell
+docker compose exec api python -m scripts.seed_test_matches
+```
+
+- **메신저 탭(D1)**: 로그인하면 `GET /v1/matches` 로 매칭 3개(대화 가능 2, 불가 1)가 보인다. **대화 시작**은 C 의 `POST /v1/rooms` 로 방을 연다. 대화방 화면(C4)은 C 작업이라 지금은 안내만 표시한다. 서버 주소를 생략하면 같은 매칭을 합성 데이터로 보여준다.
+- **추천 카드(D2·D3)**: 판독에서 [성수 약속 합성 대화](backend/app/analysis/samples/promise_pc.txt)를 고르면 B3 하단에 장소 카드가 붙는다. 카드를 누르면 상세가 열리고 **지도에서 보기**는 카카오맵을 연다.
+- 실제 장소·상품 검색은 `.env` 에 `DISCOVERY_PROVIDER=live` 와 카카오·네이버 키를 넣는다. 자세한 내용은 [D 상세](docs/discovery.md).
+
 ### Android·iOS
 
 Android와 iOS 플랫폼 파일은 처음 실행할 때 생성한다.

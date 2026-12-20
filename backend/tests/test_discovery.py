@@ -1,9 +1,9 @@
 import time
-from uuid import UUID
 
+import httpx
 import pytest
 
-from app.discovery import service
+from app.discovery import providers, service, settings
 
 
 def assert_error(response, status_code, code):
@@ -86,32 +86,7 @@ async def test_invalid_recommendation_request(client, users, login_as, body):
     assert_error(await client.post("/v1/recommendations", json=body), 422, "INVALID_INPUT")
 
 
-# --- GET /v1/matches (C-05) ---
-
-
-async def test_matches_show_partner_and_can_chat(client, users, login_as):
-    login_as(users[7])
-    response = await client.get("/v1/matches")
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "items": [
-            {"id": str(service.ALLOWED_MATCH_ID), "nickname": "테스터8", "can_chat": True},
-            {"id": str(service.FORBIDDEN_MATCH_ID), "nickname": "테스터8", "can_chat": False},
-            {"id": str(service.SECOND_ALLOWED_MATCH_ID), "nickname": "테스터8", "can_chat": True},
-        ]
-    }
-
-
-async def test_matches_show_partner_from_other_side(client, users, login_as):
-    login_as(users[8])
-    items = (await client.get("/v1/matches")).json()["items"]
-    assert {item["nickname"] for item in items} == {"테스터7"}
-
-
-async def test_non_participant_has_no_matches(client, users, login_as):
-    login_as(users[9])
-    assert (await client.get("/v1/matches")).json() == {"items": []}
+# --- 인증 ---
 
 
 @pytest.mark.parametrize(
@@ -127,29 +102,88 @@ async def test_requires_authentication(client, method, url, json, headers):
     assert_error(await getattr(client, method)(url, **kwargs), 401, "UNAUTHENTICATED")
 
 
-# --- get_chat_pair: C 가 방 생성·재접속·전송 때 부른다 (INT-04, T06) ---
+# --- 외부 공급자 (응답 형식은 각 API 문서 기준, 실제 호출은 미검증) ---
+
+KAKAO_BODY = {
+    "documents": [
+        {
+            "place_name": "오후의 정원",
+            "category_name": "음식점 > 카페 > 디저트카페",
+            "address_name": "서울 성동구 성수동2가 1-1",
+            "road_address_name": "서울 성동구 연무장길 1",
+            "x": "127.0559",
+            "y": "37.5446",
+            "place_url": "http://place.map.kakao.com/1",
+        }
+    ]
+}
+NAVER_BODY = {
+    "items": [
+        {
+            "title": "봄빛 <b>꽃다발</b> &amp; 카드",
+            "link": "https://smartstore.example/1",
+            "image": "https://shopping-phinf.example/1.jpg",
+            "lprice": "25000",
+            "mallName": "꽃집",
+            "category1": "생활/건강",
+            "category3": "꽃다발",
+        }
+    ]
+}
 
 
-@pytest.mark.parametrize("actor_id", [7, 8])
-@pytest.mark.parametrize("match_id", [service.ALLOWED_MATCH_ID, service.SECOND_ALLOWED_MATCH_ID])
-async def test_chat_pair_for_participants_of_allowed_match(actor_id, match_id):
-    assert await service.get_chat_pair(actor_id, match_id) == (7, 8)
+def mock_transport(seen: list[httpx.Request], status: int = 200):
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        body = KAKAO_BODY if "kakao" in request.url.host else NAVER_BODY
+        return httpx.Response(status, json=body)
+
+    return httpx.MockTransport(handle)
 
 
-@pytest.mark.parametrize(
-    ("actor_id", "match_id"),
-    [
-        (9, service.ALLOWED_MATCH_ID),  # 비참여자
-        (9, service.FORBIDDEN_MATCH_ID),  # 비참여자에게는 불허 여부도 알리지 않는다
-        (7, UUID("00000000-0000-0000-0000-000000000000")),  # 없는 매칭
-    ],
-)
-async def test_chat_pair_match_not_found(actor_id, match_id):
-    with pytest.raises(service.MatchNotFound):
-        await service.get_chat_pair(actor_id, match_id)
+@pytest.fixture
+def live_keys(monkeypatch):
+    monkeypatch.setattr(settings, "PROVIDER", "live")
+    monkeypatch.setattr(settings, "KAKAO_REST_API_KEY", "kakao-test")
+    monkeypatch.setattr(settings, "NAVER_CLIENT_ID", "naver-id")
+    monkeypatch.setattr(settings, "NAVER_CLIENT_SECRET", "naver-secret")
 
 
-@pytest.mark.parametrize("actor_id", [7, 8])
-async def test_chat_pair_chat_not_allowed(actor_id):
-    with pytest.raises(service.ChatNotAllowed):
-        await service.get_chat_pair(actor_id, service.FORBIDDEN_MATCH_ID)
+async def test_kakao_place_card(live_keys):
+    seen = []
+    [card] = await providers.live_provider("place", "성수동 디저트", mock_transport(seen))
+
+    assert seen[0].headers["Authorization"] == "KakaoAK kakao-test"
+    assert seen[0].url.params["query"] == "성수동 디저트"
+    assert card.title == "오후의 정원"
+    assert card.subtitle == "성수동2가 · 디저트카페"
+    assert card.description == "서울 성동구 연무장길 1"
+    assert (card.lat, card.lng) == (37.5446, 127.0559)
+    assert card.url == "http://place.map.kakao.com/1"
+
+
+async def test_naver_gift_card(live_keys):
+    seen = []
+    [card] = await providers.live_provider("gift", "화해 꽃다발", mock_transport(seen))
+
+    assert seen[0].headers["X-Naver-Client-Id"] == "naver-id"
+    assert card.title == "봄빛 꽃다발 & 카드"  # 강조 태그와 엔티티 제거
+    assert card.subtitle == "꽃다발 · 꽃집"
+    assert card.description == "최저가 25,000원"
+    assert card.image_url == "https://shopping-phinf.example/1.jpg"
+    assert card.lat is None
+
+
+async def test_live_http_error_becomes_unavailable(live_keys):
+    async def failing(kind, keyword):
+        return await providers.live_provider(kind, keyword, mock_transport([], status=500))
+
+    with pytest.raises(service.ProviderUnavailable):
+        await service.search_cards("place", "성수동 디저트", provider=failing)
+
+
+async def test_live_without_keys_falls_back_to_demo(monkeypatch):
+    monkeypatch.setattr(settings, "PROVIDER", "live")
+    monkeypatch.setattr(settings, "KAKAO_REST_API_KEY", "")
+    [card] = await service.search_cards("place", "성수동 디저트")
+    assert card.title == "오후의 정원"

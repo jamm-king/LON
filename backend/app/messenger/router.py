@@ -23,7 +23,7 @@ from .exceptions import (
     MessageConflictError,
     RoomNotFoundError,
 )
-from .match_access import ChatPairChecker, default_get_chat_pair
+from .match_access import ChatPairChecker, discovery_get_chat_pair
 from .pubsub import RedisRoomPubSub, RoomPubSub
 from .repository import MessengerRepository, SqlAlchemyMessengerRepository
 from .schemas import MessageListOut, MessageOut, RoomOpenIn, RoomOut
@@ -111,7 +111,7 @@ def get_messenger_repository(
 
 
 def get_chat_pair_checker() -> ChatPairChecker:
-    return default_get_chat_pair
+    return discovery_get_chat_pair
 
 
 def get_messenger_service(

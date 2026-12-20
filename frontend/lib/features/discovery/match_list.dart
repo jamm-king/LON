@@ -1,19 +1,121 @@
 import 'package:flutter/material.dart';
 
+import '../counsel/counsel_screen.dart' show signInForSession;
 import 'discovery_client.dart';
 import 'discovery_colors.dart';
 
-/// D1 매칭 목록. 메신저 탭(C) 본문에 넣는 위젯이라 Scaffold 가 없다.
+/// C 가 대화방(C4)을 여는 동작. 방 ID 를 받아 화면을 이동한다.
+typedef RoomOpened = void Function(
+    BuildContext context, MatchItem match, String roomId);
+
+/// D1 메신저 탭 첫 화면: 인사 머리말과 매칭 목록.
 ///
-/// ```dart
-/// MatchList(onOpenRoom: (matchId) => /* C: POST /v1/rooms 후 C4 로 이동 */)
-/// ```
-/// can_chat 이 거짓이거나 onOpenRoom 이 없으면 대화 시작 버튼을 끈다.
+/// 서버 주소(COUNSEL_API_URL)가 있으면 로그인 후 서버의 매칭을, 없으면 합성 매칭을 보여준다.
+/// C 는 C4 가 생기면 `MatchTab(onRoomOpened: ...)` 로 대화방 이동을 연결한다.
+class MatchTab extends StatefulWidget {
+  const MatchTab({super.key, this.onRoomOpened});
+
+  final RoomOpened? onRoomOpened;
+
+  @override
+  State<MatchTab> createState() => _MatchTabState();
+}
+
+class _MatchTabState extends State<MatchTab> {
+  DiscoveryClient? _client =
+      DiscoveryClient.apiUrl.isEmpty ? const DiscoveryClient() : null;
+
+  Future<void> _signIn() async {
+    try {
+      final signedIn = await signInForSession(context);
+      if (signedIn == null || !mounted) return;
+      setState(() => _client = DiscoveryClient(token: signedIn.token));
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final client = _client;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Header(),
+            Expanded(
+              child: client == null
+                  ? _Message(
+                      text: '로그인하면 매칭된 상대를 볼 수 있어요',
+                      action: FilledButton(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: DiscoveryColors.accent),
+                        onPressed: _signIn,
+                        child: const Text('로그인'),
+                      ),
+                    )
+                  : MatchList(
+                      key: ValueKey(client.token),
+                      client: client,
+                      onRoomOpened: widget.onRoomOpened,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 16, 12, 8),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFF4E4), Color(0xFFFFD7E9), Colors.white],
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('반가운 인사를\n건네 볼까요?',
+                    style: textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: DiscoveryColors.text)),
+                const SizedBox(height: 8),
+                const Text('매칭된 상대와\n이야기를 나눠 보세요.',
+                    style: TextStyle(color: DiscoveryColors.subText)),
+              ],
+            ),
+          ),
+          Image.asset('assets/counsel/mongle.png',
+              height: 130, excludeFromSemantics: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// D1 매칭 목록. can_chat 이 거짓이면 대화 시작 버튼을 끈다.
 class MatchList extends StatefulWidget {
   const MatchList(
-      {super.key, this.onOpenRoom, this.client = const DiscoveryClient()});
+      {super.key, this.onRoomOpened, this.client = const DiscoveryClient()});
 
-  final void Function(String matchId)? onOpenRoom;
+  final RoomOpened? onRoomOpened;
   final DiscoveryClient client;
 
   @override
@@ -23,6 +125,7 @@ class MatchList extends StatefulWidget {
 class _MatchListState extends State<MatchList> {
   List<MatchItem>? _items;
   bool _failed = false;
+  String? _opening; // 방을 여는 중인 매칭 ID
 
   @override
   void initState() {
@@ -30,7 +133,6 @@ class _MatchListState extends State<MatchList> {
     _load();
   }
 
-  /// C 가 방 개설 직전 403 을 받으면 이것으로 목록을 갱신한다 (UC-07).
   Future<void> _load() async {
     setState(() {
       _items = null;
@@ -43,6 +145,33 @@ class _MatchListState extends State<MatchList> {
     } on Object {
       if (!mounted) return;
       setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _open(MatchItem item) async {
+    setState(() => _opening = item.id);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final roomId = await widget.client.openRoom(item.id);
+      if (!mounted) return;
+      final opened = widget.onRoomOpened;
+      if (opened != null) {
+        opened(context, item, roomId);
+      } else {
+        // shortcut: C4 대화방 화면이 아직 없어 방이 열렸다는 안내만 한다.
+        messenger.showSnackBar(SnackBar(
+            content: Text('${item.nickname}님과의 대화방을 열었어요 (대화방 화면 준비 중)')));
+      }
+    } on ChatNotAllowed {
+      // 개설 직전 권한이 바뀌었으면 목록을 갱신한다 (UC-07).
+      messenger.showSnackBar(
+          const SnackBar(content: Text('지금은 대화할 수 없는 상대예요. 목록을 새로 고쳤어요.')));
+      if (mounted) await _load();
+    } on Object {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('대화방을 열지 못했어요. 다시 시도해 주세요.')));
+    } finally {
+      if (mounted) setState(() => _opening = null);
     }
   }
 
@@ -83,8 +212,12 @@ class _MatchListState extends State<MatchList> {
                   ?.copyWith(fontWeight: FontWeight.w800),
             );
           }
+          final item = items[index - 1];
           return _MatchRow(
-              item: items[index - 1], onOpenRoom: widget.onOpenRoom);
+            item: item,
+            opening: _opening == item.id,
+            onOpen: item.canChat && _opening == null ? () => _open(item) : null,
+          );
         },
       ),
     );
@@ -92,15 +225,15 @@ class _MatchListState extends State<MatchList> {
 }
 
 class _MatchRow extends StatelessWidget {
-  const _MatchRow({required this.item, required this.onOpenRoom});
+  const _MatchRow(
+      {required this.item, required this.opening, required this.onOpen});
 
   final MatchItem item;
-  final void Function(String matchId)? onOpenRoom;
+  final bool opening;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final open = onOpenRoom;
-    final enabled = item.canChat && open != null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -134,9 +267,10 @@ class _MatchRow extends StatelessWidget {
               backgroundColor: DiscoveryColors.lightPink,
               foregroundColor: DiscoveryColors.accent,
               shape: const StadiumBorder(),
+              minimumSize: const Size(48, 48), // 터치 영역
             ),
-            onPressed: enabled ? () => open(item.id) : null,
-            child: const Text('대화 시작'),
+            onPressed: onOpen,
+            child: Text(opening ? '여는 중' : '대화 시작'),
           ),
         ],
       ),
@@ -153,12 +287,17 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(text, style: const TextStyle(color: DiscoveryColors.subText)),
-          if (action != null) ...[const SizedBox(height: 12), action!],
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: DiscoveryColors.subText)),
+            if (action != null) ...[const SizedBox(height: 12), action!],
+          ],
+        ),
       ),
     );
   }

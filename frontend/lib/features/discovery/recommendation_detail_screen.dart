@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'discovery_client.dart';
 import 'discovery_colors.dart';
@@ -10,12 +11,20 @@ class RecommendationDetailScreen extends StatelessWidget {
 
   final RecommendationCard card;
 
-  Future<void> _copyLink(BuildContext context) async {
-    // shortcut: 외부 지도·상품 페이지를 여는 대신 링크를 복사한다. url_launcher 를 pubspec 에 넣으면 바로 열기로 바꾼다.
-    await Clipboard.setData(ClipboardData(text: card.url));
+  Future<void> _open(BuildContext context) async {
+    final uri = card.externalUri;
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (opened || !context.mounted) return;
+    // 열 수 없는 환경에서는 링크를 복사해 장소명과 함께 남긴다 (docs/screens.md D3).
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('링크를 복사했어요')));
+        .showSnackBar(const SnackBar(content: Text('링크를 열지 못해 복사했어요')));
   }
 
   @override
@@ -32,6 +41,25 @@ class RecommendationDetailScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
           children: [
+            if (card.imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: AspectRatio(
+                  aspectRatio: 1.25,
+                  child: Image.network(
+                    card.imageUrl!,
+                    fit: BoxFit.cover,
+                    semanticLabel: card.title,
+                    errorBuilder: (_, __, ___) => const ColoredBox(
+                      color: DiscoveryColors.lightPink,
+                      child: Icon(Icons.local_florist_outlined,
+                          color: DiscoveryColors.accent, size: 48),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
             if (card.subtitle != null)
               Text(
                 card.subtitle!,
@@ -66,9 +94,9 @@ class RecommendationDetailScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
                 backgroundColor: DiscoveryColors.accent,
                 shape: const StadiumBorder()),
-            onPressed: () => _copyLink(context),
-            icon: const Icon(Icons.link),
-            label: Text(card.isPlace ? '지도 링크 복사' : '상품 링크 복사'),
+            onPressed: () => _open(context),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(card.isPlace ? '지도에서 보기' : '상품 상세 보기'),
           ),
         ),
       ),
@@ -93,7 +121,7 @@ class _PlaceLocation extends StatelessWidget {
                 .titleMedium
                 ?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
-        // shortcut: 지도 패키지가 없어 자리만 잡는다. 지도 실패 시에도 장소명은 남긴다 (docs/screens.md D3).
+        // shortcut: 지도 SDK 키가 없어 지도 대신 장소 표시만 둔다. 실제 지도는 하단 버튼으로 카카오맵을 연다.
         Container(
           height: 160,
           decoration: BoxDecoration(
@@ -113,7 +141,7 @@ class _PlaceLocation extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           hasPosition
-              ? '좌표 ${card.lat!.toStringAsFixed(4)}, ${card.lng!.toStringAsFixed(4)} · 예시 위치'
+              ? '위도 ${card.lat!.toStringAsFixed(4)}, 경도 ${card.lng!.toStringAsFixed(4)}'
               : '위치 정보가 없어요',
           style: const TextStyle(color: DiscoveryColors.subText),
         ),
