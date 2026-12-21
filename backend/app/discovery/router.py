@@ -7,9 +7,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
 from app.auth import get_current_user
+from app.db import get_db
 from app.models import User
 
 from . import service
@@ -54,5 +56,5 @@ async def post_recommendations(body: RecommendationIn):
 
 
 @router.get("/matches", response_model=MatchesOut)
-async def get_matches(user: User = Depends(get_current_user)):
-    return MatchesOut(items=await service.list_matches(user.id))
+async def get_matches(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    return MatchesOut(items=await service.list_matches(db, user.id))

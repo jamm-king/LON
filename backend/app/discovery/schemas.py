@@ -22,6 +22,7 @@ class Card(BaseModel):
     # 화면 D2·D3 용 보조 문구. 계약 예시에는 없지만 선택 필드라 기존 소비자와 호환된다.
     subtitle: str | None = None
     description: str | None = None
+    image_url: str | None = None  # 상품 사진. 장소 공급자는 사진이 없어 생략한다.
     # place 만 좌표를 채우고 gift 는 생략한다 (docs/contracts.md).
     lat: float | None = None
     lng: float | None = None

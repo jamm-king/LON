@@ -48,7 +48,7 @@ data: {"turn_id":"a1","hints":[{"kind":"place","keyword":"성수동 디저트"}]
 
 ```
 
-A/B의 hints 각 항목을 D에 그대로 전달한다. 원문 대화는 보내지 않는다. D의 place 카드는 지도 좌표를 포함하며 gift는 좌표를 생략한다.
+A/B의 hints 각 항목을 D에 그대로 전달한다. 원문 대화는 보내지 않는다. D의 place 카드는 지도 좌표를 포함하며 gift는 좌표를 생략한다. 카드의 subtitle, description, image_url은 화면용 선택 필드다. [D 상세](discovery.md)
 
 ```json
 {"cards":[{"kind":"place","title":"예시 카페","lat":37.54,"lng":127.05,"url":"https://example.org/place/1"}]}
