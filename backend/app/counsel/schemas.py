@@ -31,8 +31,8 @@ class TurnDelta(BaseModel):
 
 
 class TurnHint(BaseModel):
-    kind: str
-    keyword: str
+    kind: Literal["place", "gift"]
+    keyword: str = Field(min_length=1, max_length=50)
 
 
 class TurnDone(BaseModel):

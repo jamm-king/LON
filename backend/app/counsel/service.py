@@ -9,7 +9,7 @@ from . import store
 from .graph import Exchange, graph
 from .models import CounselSession
 from .store import Checkpoint, CounselError
-from .schemas import PersonaId, TurnDelta, TurnDone
+from .schemas import PersonaId, TurnDelta, TurnDone, TurnHint
 
 DEMO_SESSION_ID = "3dceaf4a-aa05-4e6b-bbdc-b76a65824317"
 
@@ -48,6 +48,7 @@ async def create_session(
 class Turn:
     deltas: tuple[str, ...]
     interrupted: bool = False
+    hints: tuple[TurnHint, ...] = ()
 
 
 DEMO_TURNS = {
@@ -67,7 +68,10 @@ DEMO_TURNS = {
 def replay(saved: Exchange, text: str) -> Turn:
     if saved["text"] != text:
         raise CounselError(409, "TURN_ID_CONFLICT")
-    return Turn(tuple(saved["deltas"]))
+    return Turn(
+        tuple(saved["deltas"]),
+        hints=tuple(TurnHint.model_validate(hint) for hint in saved.get("hints", [])),
+    )
 
 
 async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) -> Turn:
@@ -99,6 +103,7 @@ async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) 
         if saved:
             return replay(saved, text)
 
+        hints: list[TurnHint] = []
         if text == "판독 요약을 다시 보여 주세요.":
             linked_summary = DEMO_SUMMARY if demo else summary
             if not linked_summary:
@@ -120,9 +125,12 @@ async def resolve_turn(actor_id: int, session_id: str, text: str, turn_id: str) 
                 "persona": session.persona_id, "text": text, "history": history, "summary": summary,
             })
             deltas = result["deltas"]
+            hints = result["hints"]
 
-        await checkpoint.commit(turn_id, history, {"text": text, "deltas": deltas})
-        return Turn(tuple(deltas))
+        await checkpoint.commit(turn_id, history, {
+            "text": text, "deltas": deltas, "hints": [hint.model_dump() for hint in hints],
+        })
+        return Turn(tuple(deltas), hints=tuple(hints))
 
 
 async def stream_turn(turn_id: str, turn: Turn) -> AsyncIterator[str]:
@@ -131,5 +139,5 @@ async def stream_turn(turn_id: str, turn: Turn) -> AsyncIterator[str]:
         yield f"event: delta\ndata: {delta.model_dump_json()}\n\n"
 
     if not turn.interrupted:
-        done = TurnDone(turn_id=turn_id, hints=[])
+        done = TurnDone(turn_id=turn_id, hints=list(turn.hints))
         yield f"event: done\ndata: {done.model_dump_json()}\n\n"

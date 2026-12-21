@@ -7,8 +7,63 @@ import 'package:http/testing.dart';
 import 'package:lon_app/features/counsel/counsel_client.dart';
 import 'package:lon_app/features/counsel/counsel_conversation_screen.dart';
 import 'package:lon_app/features/counsel/counsel_persona.dart';
+import 'package:lon_app/features/discovery/recommendation_cards.dart';
 
 void main() {
+  testWidgets('완료된 상담 아래에 유효한 추천만 한 번 표시하고 상담 토큰을 전달한다', (tester) async {
+    final searches = <http.Request>[];
+    final server = MockClient((request) async {
+      if (request.url.path == '/v1/recommendations') {
+        searches.add(request);
+        return http.Response('{"cards":[]}', 200);
+      }
+      final id = jsonDecode(utf8.decode(request.bodyBytes))['turn_id'];
+      final done = jsonEncode({
+        'turn_id': id,
+        'hints': [
+          {'kind': 'place', 'keyword': '성수동 디저트'},
+          {'kind': 'place', 'keyword': '성수동 디저트'},
+          {'kind': 'unknown', 'keyword': '잘못된 종류'},
+          {'kind': 'gift', 'keyword': ' '},
+          null,
+        ],
+      });
+      return http.Response.bytes(
+          utf8.encode(
+              'event: delta\ndata: {"turn_id":"$id","text":"함께 가 보세요."}\n\n'
+              'event: done\ndata: $done\n\n'),
+          200);
+    });
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const MaterialApp(
+        home: CounselConversationScreen(
+          client: CounselClient(token: 'test'),
+          session: (
+            id: 'session-7',
+            persona: CounselPersona.luvAndNot,
+            analysis: null
+          ),
+        ),
+      ));
+      await tester.enterText(find.byType(TextField), '성수동 카페 추천해 줘');
+      await tester.tap(find.byTooltip('보내기'));
+      await tester.pumpAndSettle();
+      final cards =
+          tester.widget<RecommendationCards>(find.byType(RecommendationCards));
+      expect(cards.client.token, 'test');
+      expect(cards.hints, [(kind: 'place', keyword: '성수동 디저트')]);
+      expect(find.text('함께 가 보세요.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      if (cards.client.connected) {
+        expect(searches.single.headers['Authorization'], 'Bearer test');
+        expect(jsonDecode(utf8.decode(searches.single.bodyBytes)),
+            {'kind': 'place', 'keyword': '성수동 디저트'});
+      } else {
+        expect(find.text('오후의 정원'), findsOneWidget);
+      }
+    }, () => server);
+  });
+
   testWidgets('서버 상담은 같은 세션에서 새 턴으로 후속 질문을 보낸다', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
