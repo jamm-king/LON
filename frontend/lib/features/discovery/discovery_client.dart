@@ -79,6 +79,11 @@ class ChatNotAllowed implements Exception {
   const ChatNotAllowed();
 }
 
+/// 토큰이 만료됐거나 무효다 (401). 같은 토큰으로 다시 시도해도 소용없으니 다시 로그인한다.
+class SessionExpired implements Exception {
+  const SessionExpired();
+}
+
 const demoSlowKeyword = '지연 시연';
 const demoFailKeyword = '장애 시연';
 
@@ -138,6 +143,7 @@ class DiscoveryClient {
     if (connected) {
       final response = await _send('GET', '/v1/matches')
           .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 401) throw const SessionExpired();
       if (response.statusCode != 200) {
         throw StateError('matches ${response.statusCode}');
       }
@@ -166,6 +172,7 @@ class DiscoveryClient {
     }
     final response = await _send('POST', '/v1/rooms', {'match_id': matchId})
         .timeout(const Duration(seconds: 15));
+    if (response.statusCode == 401) throw const SessionExpired();
     if (response.statusCode == 403 || response.statusCode == 404) {
       throw const ChatNotAllowed();
     }

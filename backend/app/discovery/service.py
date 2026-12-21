@@ -123,7 +123,7 @@ async def get_chat_pair(actor_id: int, match_id: UUID, db: AsyncSession | None =
 
     없는 매칭·비참여자는 MatchNotFound, 대화 불허는 ChatNotAllowed.
     비참여자에게 매칭 존재 여부를 알리지 않으려고 두 경우를 같은 예외로 묶는다.
-    C 는 세션 없이 (actor_id, match_id) 로 부르므로 db 를 생략하면 자체 세션을 연다.
+    메신저는 자기 요청 세션을 넘긴다. db 를 생략하면 자체 세션을 연다(시험·스크립트용).
     """
     if db is None:
         async with SessionLocal() as own:

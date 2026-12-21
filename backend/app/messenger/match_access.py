@@ -2,6 +2,8 @@
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.discovery import service as discovery
 
 from .exceptions import ChatNotAllowedError, MatchNotFoundError
@@ -21,7 +23,7 @@ _DEMO_MATCHES: dict[UUID, tuple[int, int, bool]] = {
 
 
 async def default_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
-    """DB 없이 고정 매칭으로 검증하는 시험용 checker. 앱은 discovery_get_chat_pair 를 쓴다."""
+    """DB 없이 고정 매칭으로 검증하는 시험용 checker. 앱은 discovery_checker 를 쓴다."""
     entry = _DEMO_MATCHES.get(match_id)
     if entry is None:
         raise MatchNotFoundError("match not found")
@@ -33,11 +35,18 @@ async def default_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int
     return user_a, user_b
 
 
-async def discovery_get_chat_pair(actor_id: int, match_id: UUID) -> tuple[int, int]:
-    """D의 matches 테이블로 확인한다. D의 예외를 메신저 예외(404·403)로 바꾼다."""
-    try:
-        return await discovery.get_chat_pair(actor_id, match_id)
-    except discovery.MatchNotFound as exc:
-        raise MatchNotFoundError("match not found") from exc
-    except discovery.ChatNotAllowed as exc:
-        raise ChatNotAllowedError("chat not allowed") from exc
+def discovery_checker(db: AsyncSession) -> ChatPairChecker:
+    """D의 matches 테이블로 확인하는 checker. 메신저가 쓰는 세션을 그대로 넘겨 커넥션을 하나만 쓴다.
+
+    D의 예외를 메신저 예외(404·403)로 바꾼다.
+    """
+
+    async def check(actor_id: int, match_id: UUID) -> tuple[int, int]:
+        try:
+            return await discovery.get_chat_pair(actor_id, match_id, db)
+        except discovery.MatchNotFound as exc:
+            raise MatchNotFoundError("match not found") from exc
+        except discovery.ChatNotAllowed as exc:
+            raise ChatNotAllowedError("chat not allowed") from exc
+
+    return check

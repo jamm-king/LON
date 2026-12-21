@@ -133,6 +133,18 @@ Future<void> main() async {
   final refused = await caught(server.openRoom('m2'));
   check('403 은 ChatNotAllowed', refused is ChatNotAllowed, refused);
 
+  final expired = DiscoveryClient(
+    token: 'old',
+    baseUrl: 'http://api.test',
+    httpClient: MockClient((_) async => http.Response('', 401)),
+  );
+  final expiredList = await caught(expired.matches());
+  final expiredRoom = await caught(expired.openRoom('m1'));
+  check(
+      '401 은 SessionExpired (목록·방 열기)',
+      expiredList is SessionExpired && expiredRoom is SessionExpired,
+      [expiredList, expiredRoom]);
+
   final demoRefused =
       await caught(client.openRoom('22222222-2222-4222-8222-222222222222'));
   check('합성 모드도 불허 매칭은 ChatNotAllowed', demoRefused is ChatNotAllowed);

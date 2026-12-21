@@ -79,7 +79,7 @@ docker compose exec api python -m scripts.seed_test_matches
 | 없는 매칭 또는 비참여자 | `MatchNotFound` | 404 MATCH_NOT_FOUND |
 | 참여자, can_chat 거짓 | `ChatNotAllowed` | 403 CHAT_NOT_ALLOWED |
 
-비참여자에게는 매칭이 있는지도 알리지 않으려고 404 하나로 묶는다. D 는 C 의 예외를 가져오지 않는다(의존 방향 C → D). C 의 `messenger/match_access.py` 에 `discovery_get_chat_pair` 어댑터를 두고 `router.get_chat_pair_checker` 가 이것을 돌려준다. C 의 시험은 지금처럼 `default_get_chat_pair` 를 주입해 DB 없이 돈다.
+비참여자에게는 매칭이 있는지도 알리지 않으려고 404 하나로 묶는다. D 는 C 의 예외를 가져오지 않는다(의존 방향 C → D). C 의 `messenger/match_access.py` 의 `discovery_checker(db)` 가 메신저 요청 세션을 그대로 넘겨 확인한다(커넥션 하나, 같은 트랜잭션). `router.get_chat_pair_checker` 는 `get_db` 세션으로, WebSocket 은 메시지마다 여는 세션으로 이것을 만든다. C 의 시험은 지금처럼 `default_get_chat_pair` 를 주입해 DB 없이 돈다.
 
 ### Flutter `frontend/lib/features/discovery`
 

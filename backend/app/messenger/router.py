@@ -23,7 +23,7 @@ from .exceptions import (
     MessageConflictError,
     RoomNotFoundError,
 )
-from .match_access import ChatPairChecker, discovery_get_chat_pair
+from .match_access import ChatPairChecker, discovery_checker
 from .pubsub import RedisRoomPubSub, RoomPubSub
 from .repository import MessengerRepository, SqlAlchemyMessengerRepository
 from .schemas import MessageListOut, MessageOut, RoomOpenIn, RoomOut
@@ -110,8 +110,9 @@ def get_messenger_repository(
     return SqlAlchemyMessengerRepository(db)
 
 
-def get_chat_pair_checker() -> ChatPairChecker:
-    return discovery_get_chat_pair
+def get_chat_pair_checker(db: AsyncSession = Depends(get_db)) -> ChatPairChecker:
+    # 같은 요청 안의 get_db 는 한 번만 열리므로 저장소와 같은 세션을 쓴다.
+    return discovery_checker(db)
 
 
 def get_messenger_service(
@@ -129,15 +130,14 @@ def get_ws_authenticator() -> WsAuthenticator:
     return authenticate_ws_connection
 
 
-def get_ws_service_factory(
-    checker: ChatPairChecker = Depends(get_chat_pair_checker),
-) -> ServiceFactory:
+def get_ws_service_factory() -> ServiceFactory:
+    # WebSocket 은 연결 내내 세션을 잡지 않도록 메시지마다 세션을 열고, 권한 확인도 그 세션으로 한다.
     @asynccontextmanager
     async def _factory() -> AsyncIterator[MessengerService]:
         async with SessionLocal() as session:
             yield MessengerService(
                 repo=SqlAlchemyMessengerRepository(session),
-                get_chat_pair=checker,
+                get_chat_pair=discovery_checker(session),
             )
 
     return _factory

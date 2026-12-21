@@ -187,3 +187,19 @@ async def test_live_without_keys_falls_back_to_demo(monkeypatch):
     monkeypatch.setattr(settings, "KAKAO_REST_API_KEY", "")
     [card] = await service.search_cards("place", "성수동 디저트")
     assert card.title == "오후의 정원"
+
+
+async def test_messenger_checker_reuses_given_session(monkeypatch):
+    """메신저 checker 는 자기 세션을 D 에 넘긴다. 새 세션을 열지 않는다 (PR 리뷰)."""
+    from app.messenger.match_access import discovery_checker
+
+    seen = []
+
+    async def fake_get_chat_pair(actor_id, match_id, db=None):
+        seen.append(db)
+        return (7, 8)
+
+    monkeypatch.setattr(service, "get_chat_pair", fake_get_chat_pair)
+    session = object()
+    assert await discovery_checker(session)(7, service.ALLOWED_MATCH_ID) == (7, 8)
+    assert seen == [session]

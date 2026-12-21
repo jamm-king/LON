@@ -72,6 +72,48 @@ void main() {
     expect(find.text('다시 시도'), findsOneWidget);
   });
 
+  testWidgets('D1: 401 이면 실패 화면 대신 로그인 만료를 알린다', (tester) async {
+    _phone(tester);
+    var expired = 0;
+    await tester.pumpWidget(_app(Scaffold(
+      body: MatchList(
+        client: DiscoveryClient(
+          token: 'old',
+          baseUrl: 'http://api.test',
+          httpClient: MockClient((_) async => http.Response('', 401)),
+        ),
+        onSessionExpired: () => expired++,
+      ),
+    )));
+    await tester.pumpAndSettle();
+    expect(expired, 1);
+    expect(find.text('로그인이 만료됐어요. 다시 로그인해 주세요.'), findsOneWidget);
+    expect(find.text('다시 시도'), findsNothing);
+
+    // 목록은 받았는데 방을 열 때 만료된 경우
+    await tester.pumpWidget(_app(Scaffold(
+      body: MatchList(
+        key: const ValueKey('room'),
+        client: DiscoveryClient(
+          token: 'old',
+          baseUrl: 'http://api.test',
+          httpClient: MockClient((request) async => request.url.path ==
+                  '/v1/rooms'
+              ? http.Response('', 401)
+              : http.Response(
+                  '{"items":[{"id":"m1","nickname":"seo","can_chat":true}]}',
+                  200)),
+        ),
+        onSessionExpired: () => expired++,
+      ),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '대화 시작'));
+    await tester.pumpAndSettle();
+    expect(expired, 2);
+    expect(find.text('로그인이 만료됐어요. 다시 로그인해 주세요.'), findsOneWidget);
+  });
+
   testWidgets('D1: 방을 열기 직전 권한이 사라지면 목록을 다시 불러온다', (tester) async {
     _phone(tester);
     var matchCalls = 0;

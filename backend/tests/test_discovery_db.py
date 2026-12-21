@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from app.db import SessionLocal
 from app.discovery import service
 from app.discovery.models import Match
+from app.messenger.exceptions import RoomNotFoundError
+from app.messenger.router import get_ws_service_factory
 
 pytestmark = pytest.mark.db
 
@@ -128,3 +130,12 @@ async def test_messenger_opens_room_only_for_allowed_table_match(client, users, 
     login_as(users[9])
     outsider = await client.post("/v1/rooms", json={"match_id": str(allowed)})
     assert outsider.status_code == 404 and outsider.json()["code"] == "MATCH_NOT_FOUND"
+
+    # WebSocket 도 메시지마다 여는 세션 하나로 matches 를 확인한다
+    room_id = UUID(first.json()["id"])
+    factory = get_ws_service_factory()
+    async with factory() as messenger:
+        assert (await messenger.verify_room_access(8, room_id)).id == room_id
+    async with factory() as messenger:
+        with pytest.raises(RoomNotFoundError):
+            await messenger.verify_room_access(9, room_id)

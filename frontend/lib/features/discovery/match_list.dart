@@ -37,6 +37,14 @@ class _MatchTabState extends State<MatchTab> {
     }
   }
 
+  /// 토큰 만료(401). 로그인 상태를 지우고 로그인 버튼으로 돌아간다.
+  void _sessionExpired() {
+    if (!mounted) return;
+    setState(() => _client = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('로그인이 만료됐어요. 다시 로그인해 주세요.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final client = _client;
@@ -62,6 +70,7 @@ class _MatchTabState extends State<MatchTab> {
                       key: ValueKey(client.token),
                       client: client,
                       onRoomOpened: widget.onRoomOpened,
+                      onSessionExpired: _sessionExpired,
                     ),
             ),
           ],
@@ -113,9 +122,15 @@ class _Header extends StatelessWidget {
 /// D1 매칭 목록. can_chat 이 거짓이면 대화 시작 버튼을 끈다.
 class MatchList extends StatefulWidget {
   const MatchList(
-      {super.key, this.onRoomOpened, this.client = const DiscoveryClient()});
+      {super.key,
+      this.onRoomOpened,
+      this.onSessionExpired,
+      this.client = const DiscoveryClient()});
 
   final RoomOpened? onRoomOpened;
+
+  /// 401 을 받으면 부른다 (MatchTab 은 로그인 화면으로 돌아간다).
+  final VoidCallback? onSessionExpired;
   final DiscoveryClient client;
 
   @override
@@ -125,6 +140,7 @@ class MatchList extends StatefulWidget {
 class _MatchListState extends State<MatchList> {
   List<MatchItem>? _items;
   bool _failed = false;
+  bool _expired = false; // 401: 같은 토큰으로 다시 시도하지 않는다
   String? _opening; // 방을 여는 중인 매칭 ID
 
   @override
@@ -142,10 +158,18 @@ class _MatchListState extends State<MatchList> {
       final items = await widget.client.matches();
       if (!mounted) return;
       setState(() => _items = items);
+    } on SessionExpired {
+      _markExpired();
     } on Object {
       if (!mounted) return;
       setState(() => _failed = true);
     }
+  }
+
+  void _markExpired() {
+    if (!mounted) return;
+    setState(() => _expired = true);
+    widget.onSessionExpired?.call();
   }
 
   Future<void> _open(MatchItem item) async {
@@ -167,6 +191,8 @@ class _MatchListState extends State<MatchList> {
       messenger.showSnackBar(
           const SnackBar(content: Text('지금은 대화할 수 없는 상대예요. 목록을 새로 고쳤어요.')));
       if (mounted) await _load();
+    } on SessionExpired {
+      _markExpired();
     } on Object {
       messenger.showSnackBar(
           const SnackBar(content: Text('대화방을 열지 못했어요. 다시 시도해 주세요.')));
@@ -178,6 +204,7 @@ class _MatchListState extends State<MatchList> {
   @override
   Widget build(BuildContext context) {
     final items = _items;
+    if (_expired) return const _Message(text: '로그인이 만료됐어요. 다시 로그인해 주세요.');
     if (_failed) {
       return _Message(
         text: '매칭 목록을 불러오지 못했어요',
