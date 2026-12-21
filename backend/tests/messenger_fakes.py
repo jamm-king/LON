@@ -1,6 +1,6 @@
 """DB·Redis 없이 메신저 단위·WebSocket 테스트를 돌리기 위한 인메모리 대역."""
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any
@@ -49,6 +49,18 @@ class InMemoryMessengerRepository:
         filtered = [m for m in self.messages if m.room_id == room_id and m.seq > after]
         filtered.sort(key=lambda m: m.seq)
         return filtered[:limit]
+
+    async def get_messages_by_seqs(
+        self,
+        room_id: UUID,
+        seqs: Sequence[int],
+    ) -> list[Message]:
+        if not seqs:
+            return []
+        seq_set = set(seqs)
+        filtered = [m for m in self.messages if m.room_id == room_id and m.seq in seq_set]
+        filtered.sort(key=lambda m: m.seq)
+        return filtered
 
     async def save_message(
         self,

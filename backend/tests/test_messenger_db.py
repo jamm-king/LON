@@ -39,9 +39,27 @@ async def _ensure_test_users() -> None:
         await session.commit()
 
 
+async def _ensure_match(
+    match_id: UUID,
+    user_a: int = 7,
+    user_b: int = 8,
+    can_chat: bool = True,
+) -> None:
+    async with SessionLocal() as session:
+        await session.execute(
+            text(
+                "INSERT INTO matches (id, user_a, user_b, can_chat) "
+                "VALUES (:id, :user_a, :user_b, :can_chat) ON CONFLICT DO NOTHING"
+            ),
+            {"id": match_id, "user_a": user_a, "user_b": user_b, "can_chat": can_chat},
+        )
+        await session.commit()
+
+
 async def test_rooms_and_messages_postgres_roundtrip(client, users, login_as):
     await _ensure_test_users()
     match_id = uuid4()
+    await _ensure_match(match_id)
 
     async def allow_pair(actor_id: int, mid: UUID) -> tuple[int, int]:
         assert mid == match_id
@@ -113,6 +131,7 @@ class _SessionFakeWebSocket:
 async def test_ws_postgres_redis_roundtrip(client, users, login_as):
     await _ensure_test_users()
     match_id = uuid4()
+    await _ensure_match(match_id)
 
     async def allow_pair(actor_id: int, mid: UUID) -> tuple[int, int]:
         assert mid == match_id

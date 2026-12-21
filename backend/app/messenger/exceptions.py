@@ -23,3 +23,11 @@ class MessageConflictError(MessengerError):
 
 class InvalidInputError(MessengerError):
     pass
+
+
+class AiUnavailableError(MessengerError):
+    pass
+
+
+class AiConfirmationRequiredError(MessengerError):
+    pass

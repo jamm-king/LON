@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from .exceptions import InvalidInputError, MatchNotFoundError, RoomNotFoundError
@@ -6,6 +7,7 @@ from .models import Message, Room
 from .repository import MessengerRepository
 
 MESSAGE_PAGE_SIZE = 50
+MAX_AI_MESSAGES = 50
 
 
 class MessengerService:
@@ -63,3 +65,18 @@ class MessengerService:
             raise InvalidInputError("client_message_id and text must not be blank")
         room = await self._require_room_participant(actor_id, room_id)
         return await self.repo.save_message(room.id, actor_id, client_message_id, text)
+
+    async def get_messages_for_ai(
+        self,
+        actor_id: int,
+        room_id: UUID,
+        seqs: Sequence[int],
+    ) -> list[Message]:
+        if not seqs or len(seqs) > MAX_AI_MESSAGES or any(seq <= 0 for seq in seqs):
+            raise InvalidInputError("invalid seqs for ai request")
+        unique_seqs = sorted(set(seqs))
+        room = await self._require_room_participant(actor_id, room_id)
+        messages = await self.repo.get_messages_by_seqs(room.id, unique_seqs)
+        if len(messages) != len(unique_seqs):
+            raise InvalidInputError("invalid seqs for room")
+        return messages

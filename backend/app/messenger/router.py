@@ -16,6 +16,7 @@ from app.auth import get_current_user
 from app.db import SessionLocal, get_db, redis
 from app.models import User
 
+from .ai_runner import ChatAiRunner, default_run_chat_ai
 from .exceptions import (
     ChatNotAllowedError,
     InvalidInputError,
@@ -126,6 +127,10 @@ def get_room_pubsub() -> RoomPubSub:
     return RedisRoomPubSub(redis)
 
 
+def get_chat_ai_runner() -> ChatAiRunner:
+    return default_run_chat_ai
+
+
 def get_ws_authenticator() -> WsAuthenticator:
     return authenticate_ws_connection
 
@@ -180,6 +185,7 @@ async def room_websocket(
     authenticate: WsAuthenticator = Depends(get_ws_authenticator),
     service_factory: ServiceFactory = Depends(get_ws_service_factory),
     pubsub: RoomPubSub = Depends(get_room_pubsub),
+    ai_runner: ChatAiRunner = Depends(get_chat_ai_runner),
 ) -> None:
     await handle_room_websocket(
         websocket,
@@ -187,4 +193,5 @@ async def room_websocket(
         authenticate=authenticate,
         service_factory=service_factory,
         pubsub=pubsub,
+        ai_runner=ai_runner,
     )
