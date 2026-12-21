@@ -86,11 +86,13 @@ docker compose exec api python -m scripts.seed_test_matches
 | 파일 | 화면 | 연결 |
 |---|---|---|
 | match_list.dart | D1 `MatchTab` (머리말 + 로그인 + 목록), `MatchList` | 메신저 탭 첫 화면 (`messenger_screen.dart`) |
-| recommendation_cards.dart | D2 `RecommendationCards(hints:, client:)` | B3 결과 화면 하단 (B 가 넣음, 서버 판독이면 같은 토큰 사용) |
+| recommendation_cards.dart | D2 `RecommendationCards(hints:, client:)` | A2 상담 답변과 B3 판독 결과 하단에서 같은 로그인 토큰 사용 |
 | recommendation_detail_screen.dart | D3 장소·선물 상세 | D2 카드를 누르면 열림 |
 | discovery_client.dart | 서버 또는 합성 응답 | `--dart-define=COUNSEL_API_URL` 이 있고 로그인했으면 서버 |
 
 - D1 은 로딩, 빈 목록, 통신 실패(다시 시도)를 구분한다. can_chat 이 거짓이면 대화 시작 버튼을 끈다. 대화 시작은 C 의 `POST /v1/rooms` 를 부르고, 403·404 면 목록을 다시 불러온다(UC-07). C4 화면이 없어 지금은 방이 열렸다는 안내만 한다. C 는 `MatchTab(onRoomOpened: ...)` 로 대화방 이동을 연결한다.
+- A2는 완료된 턴의 SSE `done.hints`만 사용한다. 상담 서버는 현재 질문과 직전 입력, 연결된 판독 요약에서 추천 맥락을 확인하고 정해진 검색어만 전달한다. 같은 턴을 재생하면 저장한 추천도 복원한다.
+- 서버 상담에서 “성수동 카페 추천해 줘” 또는 “화해 선물로 뭘 줄까요?”를 입력한다. 합성 공급자에서는 각각 “오후의 정원”과 “봄빛 미니 꽃다발”이 표시된다.
 - D2 는 키워드별로 불러온다. 로딩, 빈 결과, 실패(다시 검색)를 따로 표시하고 한 키워드의 실패가 다른 카드와 본문을 지우지 않는다.
 - D3 의 하단 버튼은 장소면 좌표로 카카오맵을, 선물이면 상품 페이지를 연다(`url_launcher`). 열 수 없으면 링크를 복사한다. 지도 SDK 키가 없어 화면 안 지도는 장소 표시로 대신한다.
 - 서버 응답은 charset 없는 `application/json` 이라 본문을 UTF-8 바이트로 직접 디코딩한다.
@@ -109,7 +111,6 @@ flutter test test/discovery
 
 | 내용 | 담당 | 이유 |
 |---|---|---|
-| A2 상담 답변의 추천 카드 | A | 상담 서버가 `hints` 를 항상 빈 배열로 보내고, 앱의 `readCounselTurn` 이 done 의 hints 를 버린다. hints 를 넘겨주면 A2 본문 아래에 `RecommendationCards(hints: hints, client: DiscoveryClient(token: ...))` 한 줄로 붙는다. |
 | `rooms.match_id` → `matches.id` FK | C | C 의 DB 시험이 matches 행 없이 임의 match_id 로 방을 만든다. FK 를 걸려면 시험에서 매칭을 먼저 만들어야 한다. |
 | D1 → C4 대화방 이동 | C | C4 화면이 생기면 `MatchTab(onRoomOpened:)` 연결 |
 | 매칭 생성(초대 코드)과 해제 | D (C-05 합의 후) | 6주 추정 밖. 합의되면 API·화면·시험을 산정한다. |

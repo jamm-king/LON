@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../discovery/discovery_client.dart' show RecommendationHint;
 import 'counsel_demo.dart';
 import 'counsel_persona.dart';
 
@@ -10,7 +11,28 @@ export 'counsel_demo.dart' show demoOpening, demoAnswer, demoInterruptedOpening;
 
 enum CounselTurnStatus { streaming, complete, incomplete }
 
-typedef CounselTurnUpdate = ({String text, CounselTurnStatus status});
+typedef CounselTurnUpdate = ({
+  String text,
+  CounselTurnStatus status,
+  List<RecommendationHint> hints,
+});
+
+const noHints = <RecommendationHint>[];
+
+List<RecommendationHint> _parseHints(List<dynamic> raw) {
+  final hints = <RecommendationHint>{};
+  for (final item in raw) {
+    if (item case {'kind': String kind, 'keyword': String keyword}) {
+      final value = keyword.trim();
+      if ((kind == 'place' || kind == 'gift') &&
+          value.isNotEmpty &&
+          value.runes.length <= 50) {
+        hints.add((kind: kind, keyword: value));
+      }
+    }
+  }
+  return hints.isEmpty ? noHints : List.unmodifiable(hints);
+}
 
 typedef CounselSession = ({
   String id,
@@ -207,7 +229,11 @@ Stream<CounselTurnUpdate> readCounselTurn(
 
       // The contract defines error as terminal without specifying a payload.
       if (event == 'error') {
-        yield (text: text.toString(), status: CounselTurnStatus.incomplete);
+        yield (
+          text: text.toString(),
+          status: CounselTurnStatus.incomplete,
+          hints: noHints
+        );
         return;
       }
       if (event == 'delta' || event == 'done') {
@@ -216,13 +242,21 @@ Stream<CounselTurnUpdate> readCounselTurn(
         if (payload['turn_id'] == turnId) {
           if (event == 'done') {
             if (payload['hints'] is! List) break;
-            yield (text: text.toString(), status: CounselTurnStatus.complete);
+            yield (
+              text: text.toString(),
+              status: CounselTurnStatus.complete,
+              hints: _parseHints(payload['hints'] as List)
+            );
             return;
           }
           final delta = payload['text'];
           if (delta is! String) break;
           text.write(delta);
-          yield (text: text.toString(), status: CounselTurnStatus.streaming);
+          yield (
+            text: text.toString(),
+            status: CounselTurnStatus.streaming,
+            hints: noHints
+          );
         }
       }
       event = '';
@@ -232,5 +266,9 @@ Stream<CounselTurnUpdate> readCounselTurn(
     // A transport or decoding failure before done leaves the received text visible.
   }
 
-  yield (text: text.toString(), status: CounselTurnStatus.incomplete);
+  yield (
+    text: text.toString(),
+    status: CounselTurnStatus.incomplete,
+    hints: noHints
+  );
 }

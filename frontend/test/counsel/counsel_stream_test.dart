@@ -7,7 +7,8 @@ const firstDelta = 'event: delta\ndata: {"turn_id":"a1","text":"어떤 시간대
 const secondDelta =
     'event: delta\ndata: {"turn_id":"a1","text":"만나고 싶으세요?"}\n\n';
 const done = 'event: done\ndata: {"turn_id":"a1","hints":[]}\n\n';
-const partial = (text: '어떤 시간대에 ', status: CounselTurnStatus.streaming);
+const partial =
+    (text: '어떤 시간대에 ', hints: noHints, status: CounselTurnStatus.streaming);
 const fullText = '어떤 시간대에 만나고 싶으세요?';
 
 void expectUpdates(
@@ -40,14 +41,14 @@ Future<void> main() async {
     await readBytes('$firstDelta$secondDelta$done'.replaceAll('\n', '\r\n')),
     [
       partial,
-      (text: fullText, status: CounselTurnStatus.streaming),
-      (text: fullText, status: CounselTurnStatus.complete),
+      (text: fullText, hints: noHints, status: CounselTurnStatus.streaming),
+      (text: fullText, hints: noHints, status: CounselTurnStatus.complete),
     ],
   );
 
   const incomplete = [
     partial,
-    (text: '어떤 시간대에 ', status: CounselTurnStatus.incomplete),
+    (text: '어떤 시간대에 ', hints: noHints, status: CounselTurnStatus.incomplete),
   ];
   expectUpdates('done 없는 EOF', await readBytes(firstDelta), incomplete);
   expectUpdates(
@@ -94,8 +95,8 @@ Future<void> main() async {
         .toList(),
     [
       partial,
-      (text: fullText, status: CounselTurnStatus.streaming),
-      (text: fullText, status: CounselTurnStatus.complete),
+      (text: fullText, hints: noHints, status: CounselTurnStatus.streaming),
+      (text: fullText, hints: noHints, status: CounselTurnStatus.complete),
     ],
   );
   expectUpdates(
@@ -104,13 +105,19 @@ Future<void> main() async {
         .sendTurn(session: session, text: demoAnswer, turnId: 'a2')
         .toList(),
     const [
-      (text: '토요일 오후에 만나자고 제안하고, ', status: CounselTurnStatus.streaming),
+      (
+        text: '토요일 오후에 만나자고 제안하고, ',
+        hints: noHints,
+        status: CounselTurnStatus.streaming
+      ),
       (
         text: '토요일 오후에 만나자고 제안하고, 친구에게 편한 시간도 물어보세요.',
+        hints: noHints,
         status: CounselTurnStatus.streaming,
       ),
       (
         text: '토요일 오후에 만나자고 제안하고, 친구에게 편한 시간도 물어보세요.',
+        hints: noHints,
         status: CounselTurnStatus.complete,
       ),
     ],
@@ -121,13 +128,19 @@ Future<void> main() async {
         .sendTurn(session: session, text: demoInterruptedOpening, turnId: 'a3')
         .toList(),
     const [
-      (text: '서로 가기 편한 곳을 ', status: CounselTurnStatus.streaming),
+      (
+        text: '서로 가기 편한 곳을 ',
+        hints: noHints,
+        status: CounselTurnStatus.streaming
+      ),
       (
         text: '서로 가기 편한 곳을 먼저 확인해 보세요. 다음으로 ',
+        hints: noHints,
         status: CounselTurnStatus.streaming,
       ),
       (
         text: '서로 가기 편한 곳을 먼저 확인해 보세요. 다음으로 ',
+        hints: noHints,
         status: CounselTurnStatus.incomplete,
       ),
     ],

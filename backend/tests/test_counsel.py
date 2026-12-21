@@ -320,3 +320,28 @@ async def test_advise_uses_only_selected_room_messages():
     for invalid in ([], [first, second], [{"sender_id": 8, "text": " "}]):
         with pytest.raises(store.CounselError, match="INVALID_INPUT"):
             await advise(7, invalid)
+
+
+async def test_counsel_hints_are_scoped_and_replayed(client, users, login_as):
+    login_as(users[7])
+    session = await client.post(SESSIONS_URL, json={"persona_id": "luv-and-not"})
+    url = f"{SESSIONS_URL}/{session.json()['id']}/turns"
+
+    async def send(key, text):
+        events = read_events(await client.post(url, json={"text": text, "turn_id": key}))
+        assert events[-1][0] == "done"
+        assert all("hints" not in data for _, data in events[:-1])
+        return events[-1][1]["hints"]
+
+    assert await send("1", "민수와 성수역에서 만나기로 했어요.") == []
+    place = await send("2", "둘이 갈 카페 추천해 줘")
+    assert place == [{"kind": "place", "keyword": "성수동 디저트"}]
+    assert await send("3", "화해 선물로 뭘 줄까요?") == [
+        {"kind": "gift", "keyword": "화해 꽃다발"}
+    ]
+    assert await send("4", "선물 추천 말고 편지를 쓰고 싶어") == []
+    assert await send("5", "성수동 카페에서 싸웠어요.") == []
+    assert await send("6", "성수동 카페랑 화해 선물을 추천해 줘") == [
+        *place, {"kind": "gift", "keyword": "화해 꽃다발"}
+    ]
+    assert await send("2", "둘이 갈 카페 추천해 줘") == place

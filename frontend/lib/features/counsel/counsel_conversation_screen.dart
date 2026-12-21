@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../discovery/discovery_client.dart';
+import '../discovery/recommendation_cards.dart';
 import 'counsel_client.dart';
 import 'counsel_demo.dart'
     show counselExamples, demoReplyFor, demoSummaryPrompt;
@@ -58,8 +60,11 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
     final turnId = '${widget.session.id}-$_nextTurn';
     final previous = retry ? _turns.last.reply.text : '';
     setState(() {
-      final pending = _Turn(prompt, speaker,
-          (text: previous, status: CounselTurnStatus.streaming));
+      final pending = _Turn(prompt, speaker, (
+        text: previous,
+        hints: noHints,
+        status: CounselTurnStatus.streaming
+      ));
       if (retry) {
         _turns[index] = pending;
       } else {
@@ -80,8 +85,9 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
         final keepPartial = retry &&
             reply.status != CounselTurnStatus.complete &&
             previous.startsWith(reply.text);
-        final update =
-            keepPartial ? (text: previous, status: reply.status) : reply;
+        final update = keepPartial
+            ? (text: previous, hints: noHints, status: reply.status)
+            : reply;
         setState(() => _turns[index] = _Turn(prompt, speaker, update));
         if (nearEnd) _showLatest();
       },
@@ -141,6 +147,7 @@ class _CounselConversationScreenState extends State<CounselConversationScreen> {
                               const SizedBox(height: 22),
                           itemBuilder: (context, index) => _TurnMessages(
                               _turns[index],
+                              token: widget.client.token,
                               duo: widget.client.connected &&
                                   persona == CounselPersona.luvAndNot),
                         ),
@@ -502,11 +509,12 @@ class _ConversationComposer extends StatelessWidget {
 }
 
 class _TurnMessages extends StatelessWidget {
-  const _TurnMessages(this.turn, {required this.duo});
+  const _TurnMessages(this.turn, {required this.duo, required this.token});
 
   final bool duo;
 
   final _Turn turn;
+  final String? token;
 
   @override
   Widget build(BuildContext context) {
@@ -559,15 +567,25 @@ class _TurnMessages extends StatelessWidget {
             _ReplyBubble(
                 CounselCharacter.luv,
                 (
+                  hints: noHints,
                   text: reply.text.substring(0, split),
                   status: CounselTurnStatus.complete,
                 ),
                 showStatus: false),
             const SizedBox(height: 18),
             _ReplyBubble(CounselCharacter.not, (
+              hints: noHints,
               text: reply.text.substring(split + 2),
               status: reply.status,
             )),
+          ],
+          if (reply.status == CounselTurnStatus.complete &&
+              reply.hints.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            RecommendationCards(
+              hints: reply.hints,
+              client: DiscoveryClient(token: token),
+            ),
           ],
         ],
       ),

@@ -15,7 +15,7 @@ void main() {
       final text = example.value.deltas.join();
       expect(
         CounselExpression.forReply(
-            (text: text, status: CounselTurnStatus.complete)),
+            (text: text, hints: noHints, status: CounselTurnStatus.complete)),
         CounselExpression.values[index + 1],
         reason: example.key,
       );
@@ -29,7 +29,8 @@ void main() {
       CounselTurnStatus.incomplete
     ]) {
       expect(
-        CounselExpression.forReply((text: '축하해요!', status: status)),
+        CounselExpression.forReply(
+            (text: '축하해요!', status: status, hints: noHints)),
         CounselExpression.neutral,
       );
     }
@@ -47,8 +48,11 @@ void main() {
       '': CounselExpression.neutral,
     }.entries) {
       expect(
-        CounselExpression.forReply(
-            (text: entry.key, status: CounselTurnStatus.complete)),
+        CounselExpression.forReply((
+          text: entry.key,
+          hints: noHints,
+          status: CounselTurnStatus.complete
+        )),
         entry.value,
         reason: entry.key,
       );

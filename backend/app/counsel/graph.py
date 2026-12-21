@@ -1,15 +1,16 @@
 """Deterministic counsel model. Persist only completed graph steps between requests."""
 import re
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from .schemas import PersonaId
+from .schemas import PersonaId, TurnHint
 
 
 class Exchange(TypedDict):
     text: str
     deltas: list[str]
+    hints: NotRequired[list[dict[str, str]]]
 
 
 class State(TypedDict):
@@ -18,6 +19,25 @@ class State(TypedDict):
     history: list[Exchange]
     text: str
     deltas: list[str]
+    hints: list[TurnHint]
+
+
+def suggest(state: State) -> dict:
+    # Only send catalog keywords to discovery, never quotes from the session.
+    current = state["text"]
+    if not re.search(r"추천|찾아|알려|어디|어떤|뭐|뭘|어떨까|어때|고민|골라|좋을까", current):
+        return {"hints": []}
+    if re.search(r"추천\s*(?:말고|하지|필요\s*없|싫)|추천은?\s*괜찮", current):
+        return {"hints": []}
+
+    previous = state["history"][-1]["text"] if state["history"] else ""
+    context = " ".join((state.get("summary") or "", previous, current))
+    hints = []
+    if "성수" in context and re.search(r"디저트|카페|케이크|만날 장소|데이트 코스", current):
+        hints.append(TurnHint(kind="place", keyword="성수동 디저트"))
+    if re.search(r"화해|사과|다퉜|싸웠", context) and re.search(r"꽃|선물", current):
+        hints.append(TurnHint(kind="gift", keyword="화해 꽃다발"))
+    return {"hints": hints}
 
 
 def clarify(state: State) -> dict:
@@ -90,6 +110,8 @@ builder.add_node("advise", advise)
 builder.add_conditional_edges(
     START, lambda state: "advise" if state["history"] or state.get("summary") else "clarify"
 )
-builder.add_edge("clarify", END)
-builder.add_edge("advise", END)
+builder.add_node("suggest", suggest)
+builder.add_edge("clarify", "suggest")
+builder.add_edge("advise", "suggest")
+builder.add_edge("suggest", END)
 graph = builder.compile()
