@@ -26,8 +26,12 @@ class Room(Base):
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    # TODO(W2D): D의 matches 테이블 병합 후 ForeignKey("matches.id") 추가
-    match_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), unique=True, nullable=False)
+    match_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("matches.id"),
+        unique=True,
+        nullable=False,
+    )
     last_seq: Mapped[int] = mapped_column(
         BigInteger,
         nullable=False,

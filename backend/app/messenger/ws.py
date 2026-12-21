@@ -12,14 +12,16 @@ from uuid import UUID, uuid4
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from .ai_runner import ChatAiRunner, default_run_chat_ai
 from .exceptions import (
+    AiUnavailableError,
     ChatNotAllowedError,
     InvalidInputError,
     MessageConflictError,
     RoomNotFoundError,
 )
 from .pubsub import RoomPubSub
-from .schemas import WsErrorOut, WsMessageOut, WsSendIn
+from .schemas import WsAiRequestIn, WsAiResultOut, WsErrorOut, WsMessageOut, WsSendIn
 from .service import MessengerService
 from .ws_auth import WsAuthenticator
 
@@ -57,6 +59,7 @@ async def handle_room_websocket(
     authenticate: WsAuthenticator,
     service_factory: ServiceFactory,
     pubsub: RoomPubSub,
+    ai_runner: ChatAiRunner = default_run_chat_ai,
 ) -> None:
     auth = await authenticate(websocket)
     if auth is None or _is_expired(auth.exp):
@@ -115,6 +118,70 @@ async def handle_room_websocket(
                 return
 
         forward_task = asyncio.create_task(_forward_pubsub())
+        ai_tasks: set[asyncio.Task[None]] = set()
+
+        async def _process_ai_request(frame: WsAiRequestIn, req_trace_id: str) -> None:
+            try:
+                async with service_factory() as service:
+                    messages = await service.get_messages_for_ai(
+                        auth.user.id,
+                        room_id,
+                        frame.seqs,
+                    )
+            except (RoomNotFoundError, ChatNotAllowedError):
+                await close_once(WS_CLOSE_FORBIDDEN, "FORBIDDEN")
+                return
+            except InvalidInputError:
+                await safe_send(
+                    _make_error_frame("INVALID_INPUT", req_trace_id, request_id=frame.request_id)
+                )
+                return
+
+            try:
+                text = await ai_runner(auth.user.id, frame.mode, messages)
+            except InvalidInputError:
+                await safe_send(
+                    _make_error_frame("INVALID_INPUT", req_trace_id, request_id=frame.request_id)
+                )
+                return
+            except AiUnavailableError:
+                logger.warning(
+                    "trace_id=%s module=messenger code=AI_UNAVAILABLE",
+                    req_trace_id,
+                )
+                await safe_send(
+                    _make_error_frame("AI_UNAVAILABLE", req_trace_id, request_id=frame.request_id)
+                )
+                return
+            except Exception:
+                logger.warning(
+                    "trace_id=%s module=messenger code=AI_UNAVAILABLE",
+                    req_trace_id,
+                )
+                await safe_send(
+                    _make_error_frame("AI_UNAVAILABLE", req_trace_id, request_id=frame.request_id)
+                )
+                return
+
+            if closed_by_server.is_set():
+                return
+            if _is_expired(auth.exp):
+                await close_once(WS_CLOSE_UNAUTHENTICATED, "UNAUTHENTICATED")
+                return
+            try:
+                async with service_factory() as service:
+                    await service.verify_room_access(auth.user.id, room_id)
+            except (RoomNotFoundError, ChatNotAllowedError):
+                await close_once(WS_CLOSE_FORBIDDEN, "FORBIDDEN")
+                return
+
+            result_frame = WsAiResultOut(
+                request_id=frame.request_id,
+                room_id=room_id,
+                text=text,
+            ).model_dump(mode="json")
+            await safe_send(result_frame)
+
         try:
             while not closed_by_server.is_set():
                 raw = await websocket.receive_text()
@@ -180,15 +247,44 @@ async def handle_room_websocket(
                             )
                 elif msg_type == "ai.request":
                     raw_req_id = data.get("request_id")
-                    req_id = raw_req_id if isinstance(raw_req_id, str) else None
-                    await safe_send(
-                        _make_error_frame("AI_UNAVAILABLE", trace_id, request_id=req_id)
+                    req_id = (
+                        raw_req_id
+                        if isinstance(raw_req_id, str) and raw_req_id.strip()
+                        else None
                     )
+                    try:
+                        ai_frame = WsAiRequestIn.model_validate(data)
+                    except ValidationError:
+                        await safe_send(
+                            _make_error_frame("INVALID_INPUT", trace_id, request_id=req_id)
+                        )
+                        continue
+                    if not ai_frame.request_id.strip():
+                        await safe_send(
+                            _make_error_frame("INVALID_INPUT", trace_id, request_id=req_id)
+                        )
+                        continue
+                    if not ai_frame.confirmed:
+                        await safe_send(
+                            _make_error_frame(
+                                "CONFIRMATION_REQUIRED",
+                                trace_id,
+                                request_id=ai_frame.request_id,
+                            )
+                        )
+                        continue
+
+                    task = asyncio.create_task(_process_ai_request(ai_frame, trace_id))
+                    ai_tasks.add(task)
+                    task.add_done_callback(ai_tasks.discard)
                 else:
                     await safe_send(_make_error_frame("UNSUPPORTED_EVENT", trace_id))
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:
-            forward_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await forward_task
+            pending_tasks = [forward_task, *ai_tasks]
+            for task in pending_tasks:
+                task.cancel()
+            for task in pending_tasks:
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task

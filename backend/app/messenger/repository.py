@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
@@ -17,6 +18,12 @@ class MessengerRepository(Protocol):
     async def get_or_create_room(self, match_id: UUID) -> tuple[Room, bool]: ...
 
     async def list_messages(self, room_id: UUID, after: int, limit: int) -> list[Message]: ...
+
+    async def get_messages_by_seqs(
+        self,
+        room_id: UUID,
+        seqs: Sequence[int],
+    ) -> list[Message]: ...
 
     async def save_message(
         self,
@@ -65,6 +72,20 @@ class SqlAlchemyMessengerRepository:
             .where(Message.room_id == room_id, Message.seq > after)
             .order_by(Message.seq.asc())
             .limit(limit)
+        )
+        return list(await self.db.scalars(stmt))
+
+    async def get_messages_by_seqs(
+        self,
+        room_id: UUID,
+        seqs: Sequence[int],
+    ) -> list[Message]:
+        if not seqs:
+            return []
+        stmt = (
+            select(Message)
+            .where(Message.room_id == room_id, Message.seq.in_(seqs))
+            .order_by(Message.seq.asc())
         )
         return list(await self.db.scalars(stmt))
 

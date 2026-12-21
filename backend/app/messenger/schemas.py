@@ -59,3 +59,20 @@ class WsErrorOut(BaseModel):
 
     def to_frame(self) -> dict[str, Any]:
         return self.model_dump(mode="json", exclude_none=True)
+
+
+class WsAiRequestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["ai.request"]
+    request_id: str
+    mode: Literal["counsel", "dispute"]
+    seqs: list[int]
+    confirmed: bool
+
+
+class WsAiResultOut(BaseModel):
+    type: Literal["ai.result"] = "ai.result"
+    request_id: str
+    room_id: UUID
+    text: str
