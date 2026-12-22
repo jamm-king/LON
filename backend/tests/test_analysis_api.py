@@ -1,14 +1,15 @@
 """B HTTP 계약 (docs/contracts.md) · P-01 · T03 · T09."""
 import logging
+import time
 from uuid import uuid4
 
 import pytest
 
 from app.analysis import settings
-from app.analysis.router import get_analysis_repository, get_analysis_worker, get_object_storage
+from app.analysis.router import get_analysis_repository, get_analysis_worker, get_object_storage, wait_detached
 from app.main import app
 from app.analysis.samples import DISPUTE_FILE, PROMISE_CAPTURE, PROMISE_FILES, read_sample
-from tests.analysis_fakes import InMemoryAnalysisRepository, MemoryStorage, make_worker
+from tests.analysis_fakes import InMemoryAnalysisRepository, MemoryStorage, SlowModel, make_worker
 
 TXT = read_sample(PROMISE_FILES[0])
 
@@ -32,7 +33,15 @@ def assert_error(response, status_code: int, code: str) -> None:
 
 
 async def _upload(client, data=TXT, kind="interest", name="성수 약속.txt"):
-    return await client.post("/v1/analyses", data={"kind": kind}, files={"file": (name, data)})
+    r = await client.post("/v1/analyses", data={"kind": kind}, files={"file": (name, data)})
+    await wait_detached()
+    return r
+
+
+async def _delete(client, analysis_id):
+    r = await client.delete(f"/v1/analyses/{analysis_id}")
+    await wait_detached()
+    return r
 
 
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer not-a-jwt"}])
@@ -166,7 +175,7 @@ async def test_delete_blocks_reads_and_cleans_storage(client, backend, users, lo
     repo, store = backend
     login_as(users[7])
     analysis_id = (await _upload(client)).json()["id"]
-    r = await client.delete(f"/v1/analyses/{analysis_id}")
+    r = await _delete(client, analysis_id)
     assert r.status_code == 202 and r.json() == {"id": analysis_id, "status": "deleting"}
     assert_error(await client.get(f"/v1/analyses/{analysis_id}"), 404, "ANALYSIS_NOT_FOUND")
     assert repo.rows == {} and store.objects == {}
@@ -178,8 +187,8 @@ async def test_delete_is_repeatable_while_cleanup_pending(client, backend, users
     login_as(users[7])
     analysis_id = (await _upload(client)).json()["id"]
     store.fail_delete = True
-    assert (await client.delete(f"/v1/analyses/{analysis_id}")).status_code == 202
-    assert (await client.delete(f"/v1/analyses/{analysis_id}")).status_code == 202
+    assert (await _delete(client, analysis_id)).status_code == 202
+    assert (await _delete(client, analysis_id)).status_code == 202
     assert_error(await client.get(f"/v1/analyses/{analysis_id}"), 404, "ANALYSIS_NOT_FOUND")
 
 
@@ -210,3 +219,36 @@ async def test_trace_id_is_saved_with_job(client, backend, users, login_as, capl
         r = await _upload(client)
     saved = backend[0].rows[__import__("uuid").UUID(r.json()["id"])]["trace_id"]
     assert f"trace_id={saved}" in caplog.text
+
+
+async def test_nf03_slow_analysis_does_not_hold_the_request(client, backend, users, login_as):
+    repo, store = backend
+    app.dependency_overrides[get_analysis_worker] = lambda: make_worker(repo, store, model=SlowModel(1.0))
+    login_as(users[7])
+    started = time.perf_counter()
+    r = await client.post("/v1/analyses", data={"kind": "interest"}, files={"file": ("a.txt", TXT)})
+    assert r.status_code == 202 and time.perf_counter() - started < 0.9
+    got = await client.get(f"/v1/analyses/{r.json()['id']}")
+    assert got.json()["status"] in ("queued", "processing")
+    await wait_detached()
+    assert (await client.get(f"/v1/analyses/{r.json()['id']}")).json()["status"] == "ready"
+
+
+async def test_waiting_jobs_stay_queued_until_their_turn(client, backend, users, login_as, monkeypatch):
+    import asyncio
+    import weakref
+
+    from app.analysis import router
+
+    repo, store = backend
+    monkeypatch.setattr(settings, "JOB_SLOTS", 1)
+    monkeypatch.setattr(router, "_slots", weakref.WeakKeyDictionary())
+    app.dependency_overrides[get_analysis_worker] = lambda: make_worker(repo, store, model=SlowModel(0.3))
+    login_as(users[7])
+    for _ in range(3):
+        await client.post("/v1/analyses", data={"kind": "interest"}, files={"file": ("a.txt", TXT)})
+    await asyncio.sleep(0.1)
+    states = sorted(row["status"] for row in repo.rows.values())
+    assert states == ["processing", "queued", "queued"]
+    await wait_detached()
+    assert {row["status"] for row in repo.rows.values()} == {"ready"}

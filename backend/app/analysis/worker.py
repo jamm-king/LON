@@ -8,6 +8,7 @@ from uuid import UUID
 from . import settings
 from .ai import AnalysisModel, Embedder, default_embedder, default_model
 from .capture import CaptureReader, default_capture_reader, sniff_image
+from .cpu import offload
 from .errors import AiUnavailable, AnalysisFailure, StorageUnavailable, UnsupportedFile
 from .kakao import decode_export, parse_kakao_text
 from .pipeline import analyze
@@ -24,6 +25,14 @@ async def no_counsel_link(owner_id: int, analysis_id: UUID) -> None:
     """A 연동 전 기본값."""
     return None
 
+
+
+def _parse_text(data: bytes):
+    """저장된 텍스트 → 대화."""
+    text = decode_export(data)
+    if text is None:
+        raise UnsupportedFile("stored text broken")
+    return parse_kakao_text(text)
 
 class AnalysisWorker:
     def __init__(
@@ -52,10 +61,7 @@ class AnalysisWorker:
             if mime is None:
                 raise UnsupportedFile("stored image broken")
             return await self.capture_reader.read(data, mime)
-        text = decode_export(data)
-        if text is None:
-            raise UnsupportedFile("stored text broken")
-        return parse_kakao_text(text)
+        return await offload(_parse_text, data)
 
     async def run_once(self, analysis_id: UUID | None = None) -> bool:
         """작업 하나 처리. 잡은 게 없으면 False."""

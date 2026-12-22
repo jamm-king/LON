@@ -1,10 +1,12 @@
 """B 담당 · 업로드·파싱·판독. 경로는 docs/contracts.md 기준으로 /v1 아래에 추가한다."""
+import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable
+import weakref
+from collections.abc import Awaitable, Callable, Coroutine
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -68,6 +70,39 @@ class AnalysisRoute(APIRoute):
         return handle
 
 
+_jobs: set[asyncio.Task] = set()
+_slots: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = weakref.WeakKeyDictionary()
+
+
+async def _in_turn(job: Coroutine):
+    """차례가 온 뒤에 시작한다. 기다리는 동안 queued 로 남아 선점 기한이 줄지 않는다."""
+    loop = asyncio.get_running_loop()
+    slots = _slots.get(loop)
+    if slots is None:
+        slots = _slots[loop] = asyncio.Semaphore(settings.JOB_SLOTS)
+    async with slots:
+        return await job
+
+
+def run_detached(job: Coroutine) -> None:
+    """판독 · 정리를 요청과 떼어 돌린다. 같은 연결의 다음 요청이 기다리지 않는다."""
+    task = asyncio.get_running_loop().create_task(job)
+    _jobs.add(task)
+    task.add_done_callback(_finished)
+
+
+def _finished(task: asyncio.Task) -> None:
+    _jobs.discard(task)
+    if not task.cancelled() and task.exception() is not None:
+        logger.error("module=analysis code=DETACHED_JOB_FAILED error=%s", type(task.exception()).__name__)
+
+
+async def wait_detached() -> None:
+    """떼어 낸 작업이 모두 끝날 때까지 (테스트 · 측정용)."""
+    while _jobs:
+        await asyncio.gather(*list(_jobs), return_exceptions=True)
+
+
 router = APIRouter(prefix="/v1", tags=["analysis"], route_class=AnalysisRoute)
 
 
@@ -106,7 +141,6 @@ async def _read_limited(file: UploadFile) -> bytes:
 @router.post("/analyses", status_code=202, response_model=AnalysisAccepted)
 async def create_analysis(
     request: Request,
-    background: BackgroundTasks,
     kind: AnalysisKind = Form(...),
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
@@ -115,7 +149,7 @@ async def create_analysis(
 ) -> AnalysisAccepted:
     data = await _read_limited(file)
     record = await service.submit(user.id, kind, data, request.state.trace_id)
-    background.add_task(worker.run_once, record.id)
+    run_detached(_in_turn(worker.run_once(record.id)))
     return AnalysisAccepted(id=record.id)
 
 
@@ -131,11 +165,10 @@ async def read_analysis(
 @router.delete("/analyses/{id}", status_code=202, response_model=AnalysisDeleted)
 async def delete_analysis(
     id: UUID,
-    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     service: AnalysisService = Depends(get_analysis_service),
     worker: AnalysisWorker = Depends(get_analysis_worker),
 ) -> AnalysisDeleted:
     record = await service.delete(user.id, id)
-    background.add_task(worker.cleanup_once)
+    run_detached(worker.cleanup_once())
     return AnalysisDeleted(id=record.id)

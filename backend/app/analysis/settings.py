@@ -18,6 +18,9 @@ AI_TIMEOUT_SECONDS = float(os.getenv("ANALYSIS_AI_TIMEOUT_SECONDS", "30"))
 LEASE_SECONDS = int(os.getenv("ANALYSIS_LEASE_SECONDS", "120"))
 MAX_ATTEMPTS = int(os.getenv("ANALYSIS_MAX_ATTEMPTS", "3"))
 WORKER_POLL_SECONDS = float(os.getenv("ANALYSIS_WORKER_POLL_SECONDS", "2"))
+CPU_SLOTS = int(os.getenv("ANALYSIS_CPU_SLOTS", "1"))  # 프로세스마다 동시에 도는 파싱 · 임베딩 수
+CPU_MODE = os.getenv("ANALYSIS_CPU_MODE", "process")  # process | thread
+JOB_SLOTS = int(os.getenv("ANALYSIS_JOB_SLOTS", "2"))  # API 프로세스 하나가 동시에 진행하는 판독 수
 
 MIN_MESSAGES = 4
 CHUNK_SIZE = 3

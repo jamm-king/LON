@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from . import settings
 from .ai import AnalysisModel, Embedder
+from .cpu import offload
 from .errors import GroupChatUnsupported, InsufficientData
 from .kakao import Conversation
 from .masking import PARTNER, labeled_lines, speaker_labels
@@ -49,12 +50,16 @@ def make_windows(lines: list[str]) -> list[str]:
     return windows
 
 
-async def analyze(conv: Conversation, kind: str, model: AnalysisModel, embedder: Embedder) -> Outcome:
-    """판독 한 건."""
+def _prepare(conv: Conversation, kind: str) -> tuple[list[str], dict]:
+    """이름표 붙인 줄과 통계."""
     check_conversation(conv)
     labels = speaker_labels(conv, "relation" if kind == "interest" else "order")
-    lines = labeled_lines(conv, labels)
-    stats = compute_stats(conv, labels)
+    return labeled_lines(conv, labels), compute_stats(conv, labels)
+
+
+async def analyze(conv: Conversation, kind: str, model: AnalysisModel, embedder: Embedder) -> Outcome:
+    """판독 한 건."""
+    lines, stats = await offload(_prepare, conv, kind)
 
     if kind == "interest":
         ai = await model.interpret_interest(lines, stats)
@@ -65,7 +70,7 @@ async def analyze(conv: Conversation, kind: str, model: AnalysisModel, embedder:
         ai = await model.judge_dispute(lines, stats)
         score, shares = None, (ai.shares[0], ai.shares[1])
 
-    windows = make_windows(lines)
+    windows = await offload(make_windows, lines)
     vectors = await embedder.embed(windows)
     chunks = [
         ChunkDraft(i, text, vec, embedder.model_key)

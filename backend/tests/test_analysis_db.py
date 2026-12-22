@@ -128,3 +128,61 @@ async def test_lease_columns_required_while_processing():
         with pytest.raises(IntegrityError):
             await s.execute(text("UPDATE analyses SET status = 'processing' WHERE id = :i"), {"i": record.id})
             await s.commit()
+
+
+async def test_t10_with_counsel_session_on_real_db_and_redis():
+    """T10 B+A: 삭제 정리 뒤 상담 세션 무효 · 재연결 거부 (PostgreSQL + Redis)."""
+    from app.analysis.service import AnalysisService
+    from app.counsel.service import create_session, read_summary
+    from app.counsel.store import Checkpoint, CounselError, detach_counsel, load_session
+    from app.db import redis
+    from tests.analysis_fakes import MemoryStorage, make_worker
+
+    await _ensure_users()
+    repo, store = SqlAlchemyAnalysisRepository(SessionLocal), MemoryStorage()
+    service = AnalysisService(repo, store)
+    worker = make_worker(repo, store, detach_counsel=detach_counsel)
+    record = await service.submit(7, "interest", read_sample(PROMISE_FILES[0]), "t10-db")
+    assert await worker.run_once(record.id) is True
+
+    session = await create_session(7, "ppiyagi", record.id)
+    key = Checkpoint(7, session.id).key
+    assert await load_session(7, session.id) is not None and await redis.exists(key) == 1
+
+    await service.delete(7, record.id)
+    with pytest.raises(CounselError) as caught:
+        await read_summary(7, record.id)
+    assert (caught.value.status, caught.value.code) == (404, "ANALYSIS_NOT_FOUND")
+    assert await worker.cleanup_once() >= 1
+
+    assert await load_session(7, session.id) is None
+    assert await redis.exists(key) == 0
+    async with SessionLocal() as s:
+        row = (await s.execute(
+            text("SELECT analysis_id, invalidated_at FROM counsel_sessions WHERE id = :i"), {"i": session.id}
+        )).one()
+    assert row.analysis_id is None and row.invalidated_at is not None
+    assert await repo.get(7, record.id) is None and store.objects == {}
+    with pytest.raises(CounselError):
+        await create_session(7, "ppiyagi", record.id)
+
+
+async def test_complete_stores_more_chunks_than_one_insert_allows():
+    """1MB 대화 (검색 구간 7천 개, 값 3만 5천 개)도 저장된다."""
+    from dataclasses import replace
+
+    from app.analysis.pipeline import ChunkDraft
+
+    await _ensure_users()
+    repo = SqlAlchemyAnalysisRepository(SessionLocal)
+    record = await _new(repo)
+    claim = await repo.claim(record.id, 60)
+    base = await _outcome()
+    vec = base.chunks[0].embedding
+    many = [ChunkDraft(i, f"구간 {i}", vec, HashingEmbedder.model_key) for i in range(7018)]
+    assert await repo.complete(claim, replace(base, chunks=many)) is True
+    async with SessionLocal() as s:
+        stored = await s.scalar(text("SELECT count(*) FROM analysis_chunks WHERE analysis_id = :i"), {"i": record.id})
+    assert stored == 7018
+    hits = await repo.search(7, record.id, vec, HashingEmbedder.model_key, 3)
+    assert len(hits) == 3
