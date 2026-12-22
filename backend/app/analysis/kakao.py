@@ -156,9 +156,13 @@ def parse_kakao_text(text: str) -> Conversation:
     return Conversation(cleaned, partner)
 
 
+SNIFF_LINES = 500
+
+
 def looks_like_kakao_text(data: bytes) -> bool:
-    """카톡 내보내기 형식인지."""
+    """카톡 내보내기 형식인지. 앞 500줄만 본다 (전체 파싱은 작업자가)."""
     text = decode_export(data)
     if text is None:
         return False
-    return len(parse_kakao_text(text).utterances) > 0
+    head = "\n".join(text.splitlines()[:SNIFF_LINES])
+    return len(parse_kakao_text(head).utterances) > 0

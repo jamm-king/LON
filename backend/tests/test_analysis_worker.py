@@ -254,6 +254,21 @@ async def test_t10_deleted_ready_analysis_blocks_summary_and_search(env):
         await search_conversation(7, record.id, "토요일", repo=repo)
 
 
+async def test_t10_counsel_cannot_reconnect_deleted_analysis(env, monkeypatch):
+    from app.counsel.service import read_summary
+    from app.counsel.store import CounselError
+
+    repo, store, service = env
+    monkeypatch.setattr(public, "_default_repo", lambda: repo)
+    record = await _submit(service)
+    await make_worker(repo, store).run_once()
+    assert await read_summary(7, record.id)
+    await service.delete(7, record.id)
+    with pytest.raises(CounselError) as caught:
+        await read_summary(7, record.id)
+    assert (caught.value.status, caught.value.code) == (404, "ANALYSIS_NOT_FOUND")
+
+
 async def test_cleanup_calls_counsel_detacher_before_storage(env):
     repo, store, service = env
     record = await _submit(service)

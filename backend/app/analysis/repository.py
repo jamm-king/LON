@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pgvector import Vector as PgVector
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Text, and_, cast, delete, func, insert, literal, or_, select, update
+from sqlalchemy import Text, and_, cast, delete, func, literal, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from .models import Analysis, AnalysisChunk, AnalysisReport, AnalysisSummary
@@ -96,6 +96,13 @@ class _LeaseLost(Exception):
 def _vector(values: list[float]):
     """글자로 넘겨 DB 에서 vector 로 변환 (asyncpg 코덱 등록 불필요)."""
     return cast(literal(PgVector._to_db(values), Text), Vector())
+
+
+CHUNK_BATCH = 500  # 한 번에 넣는 검색 구간 수. 한 INSERT 의 값 32,767개 제한을 넘지 않게
+_CHUNK_INSERT = text(
+    "INSERT INTO analysis_chunks (analysis_id, ordinal, content, embedding, model_key) "
+    "VALUES (:analysis_id, :ordinal, :content, CAST(:embedding AS vector), :model_key)"
+)
 
 
 class SqlAlchemyAnalysisRepository:
@@ -199,14 +206,14 @@ class SqlAlchemyAnalysisRepository:
                 if res.rowcount != 1:
                     raise _LeaseLost()
                 s.add(AnalysisSummary(analysis_id=claim.id, summary=outcome.summary))
-                if outcome.chunks:
-                    await s.execute(insert(AnalysisChunk).values([
+                for start in range(0, len(outcome.chunks), CHUNK_BATCH):
+                    await s.execute(_CHUNK_INSERT, [
                         dict(
                             analysis_id=claim.id, ordinal=c.ordinal, content=c.content,
-                            embedding=_vector(c.embedding), model_key=c.model_key,
+                            embedding=PgVector._to_db(c.embedding), model_key=c.model_key,
                         )
-                        for c in outcome.chunks
-                    ]))
+                        for c in outcome.chunks[start:start + CHUNK_BATCH]
+                    ])
                 s.add(AnalysisReport(
                     analysis_id=claim.id,
                     explanation=outcome.explanation,

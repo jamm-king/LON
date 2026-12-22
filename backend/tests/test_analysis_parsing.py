@@ -198,3 +198,11 @@ def test_stat_score_bounds_and_missing_partner():
 @pytest.mark.parametrize(("seconds", "expected"), [(None, 0.5), (0, 1.0), (600, 1.0), (21600, 0.0), (50000, 0.0)])
 def test_reply_speed_curve(seconds, expected):
     assert _speed(seconds) == pytest.approx(expected)
+
+
+def test_sniff_reads_only_the_head():
+    head = read_sample("promise_pc.txt")
+    tail = ("\n이 줄은 카톡 형식이 아니다" * 2000).encode()
+    assert looks_like_kakao_text(head + tail) is True
+    late = ("앞부분 메모\n" * 600).encode() + head
+    assert looks_like_kakao_text(late) is False

@@ -8,6 +8,7 @@ from typing import Protocol, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from . import settings
+from .cpu import offload
 from .errors import AiUnavailable
 from .masking import FIRST, ME, PARTNER, SECOND
 from .schemas import AiDispute, AiInterest, Clue, Hint
@@ -287,8 +288,11 @@ class HashingEmbedder:
         norm = math.sqrt(sum(v * v for v in vec)) or 1.0
         return [v / norm for v in vec]
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    def _many(self, texts: list[str]) -> list[list[float]]:
         return [self._one(t) for t in texts]
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        return await offload(self._many, texts)
 
 
 class GeminiEmbedder:
